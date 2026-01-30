@@ -1,0 +1,4270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>買い増しリスト - 顧客管理表</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    background: #f5f5f5;
+    color: #1a1a1a;
+    padding: 20px;
+}
+.container { max-width: 1400px; margin: 0 auto; }
+h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: #1a1a1a;
+}
+.subtitle {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+.summary {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.summary-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 12px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    text-align: center;
+}
+.summary-card .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+.summary-card .value { font-size: 24px; font-weight: 700; }
+.summary-card .value.total { color: #1a1a1a; }
+.summary-card .value.approved { color: #22c55e; }
+.summary-card .value.rejected { color: #ef4444; }
+.summary-card .value.terminated { color: #f59e0b; }
+.summary-card .value.progress { color: #3b82f6; }
+.search-box {
+    margin-bottom: 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.search-box input {
+    padding: 8px 16px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 300px;
+    outline: none;
+}
+.search-box input:focus { border-color: #3b82f6; }
+.filter-btn {
+    padding: 6px 14px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+}
+.filter-btn:hover { background: #f0f0f0; }
+.filter-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+.table-wrapper {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    overflow-x: auto;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+thead th {
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+thead th:first-child { border-radius: 8px 0 0 0; }
+thead th:last-child { border-radius: 0 8px 0 0; }
+tbody tr { border-bottom: 1px solid #f0f0f0; }
+tbody tr:hover { background: #f8fafc; }
+tbody td {
+    padding: 8px 12px;
+    white-space: nowrap;
+}
+td:first-child { font-weight: 600; }
+.status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.status-決済 { background: #dcfce7; color: #166534; }
+.status-否決 { background: #fee2e2; color: #991b1b; }
+.status-打ち切り { background: #fef3c7; color: #92400e; }
+.status-進行中 { background: #dbeafe; color: #1e40af; }
+.status-決済だが { background: #fde68a; color: #92400e; }
+.no-data { color: #ccc; }
+.row-num { color: #999; font-size: 12px; text-align: right; width: 30px; }
+@media (max-width: 768px) {
+    body { padding: 8px; }
+    .summary { flex-direction: column; }
+    .search-box input { width: 100%; }
+    table { font-size: 12px; }
+    thead th, tbody td { padding: 6px 8px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>買い増しリスト - 顧客管理表</h1>
+<p class="subtitle">最終更新: 2026年1月30日</p>
+
+<div class="summary">
+    <div class="summary-card"><div class="label">総件数</div><div class="value total">339</div></div>
+    <div class="summary-card"><div class="label">決済</div><div class="value approved">161</div></div>
+    <div class="summary-card"><div class="label">否決</div><div class="value rejected">19</div></div>
+    <div class="summary-card"><div class="label">打ち切り</div><div class="value terminated">31</div></div>
+    <div class="summary-card"><div class="label">進行中</div><div class="value progress">14</div></div>
+</div>
+
+<div class="search-box">
+    <input type="text" id="searchInput" placeholder="顧客名・担当名で検索..." onkeyup="filterTable()">
+    <button class="filter-btn active" onclick="filterStatus(this, '')">全て</button>
+    <button class="filter-btn" onclick="filterStatus(this, '決済')">決済</button>
+    <button class="filter-btn" onclick="filterStatus(this, '否決')">否決</button>
+    <button class="filter-btn" onclick="filterStatus(this, '打ち切り')">打ち切り</button>
+    <button class="filter-btn" onclick="filterStatus(this, '進行中')">進行中</button>
+    <button class="filter-btn" onclick="filterStatus(this, 'none')">未設定</button>
+</div>
+
+<div class="table-wrapper">
+<table id="customerTable">
+<thead>
+<tr>
+    <th>#</th>
+    <th>顧客名</th>
+    <th>担当</th>
+    <th>同行</th>
+    <th>預金</th>
+    <th>不動産</th>
+    <th>私募債</th>
+    <th>楽天生命</th>
+    <th>楽天モバイル</th>
+    <th>備考</th>
+</tr>
+</thead>
+<tbody>
+<tr data-status="" data-name="鈴木 岳仁様" data-tantou="武田">
+    <td class="row-num">1</td>
+    <td>鈴木 岳仁様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="堺 恭平様" data-tantou="菊池">
+    <td class="row-num">2</td>
+    <td>堺 恭平様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="小松 光志様" data-tantou="佐藤(退職）">
+    <td class="row-num">3</td>
+    <td>小松 光志様</td>
+    <td>佐藤(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="渡邊 伸光様" data-tantou="鈴木(退職）">
+    <td class="row-num">4</td>
+    <td>渡邊 伸光様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="佐藤 駿様" data-tantou="">
+    <td class="row-num">5</td>
+    <td>佐藤 駿様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="坂本 優貴様" data-tantou="菊池">
+    <td class="row-num">6</td>
+    <td>坂本 優貴様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>浄水器切り替え</td>
+</tr>
+<tr data-status="" data-name="工藤 健流様" data-tantou="武田">
+    <td class="row-num">7</td>
+    <td>工藤 健流様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="塩川　涼也様" data-tantou="">
+    <td class="row-num">8</td>
+    <td>塩川　涼也様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="三浦様" data-tantou="">
+    <td class="row-num">9</td>
+    <td>三浦様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="轟 明洋様" data-tantou="三浦">
+    <td class="row-num">10</td>
+    <td>轟 明洋様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="斉藤 大介様" data-tantou="">
+    <td class="row-num">11</td>
+    <td>斉藤 大介様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="及川 龍也様" data-tantou="佐藤れ(退職）">
+    <td class="row-num">12</td>
+    <td>及川 龍也様</td>
+    <td>佐藤れ(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="遠藤 大輔様" data-tantou="菊池">
+    <td class="row-num">13</td>
+    <td>遠藤 大輔様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="暮松 利輝様" data-tantou="佐藤れ（退職）">
+    <td class="row-num">14</td>
+    <td>暮松 利輝様</td>
+    <td>佐藤れ（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="西岡 直樹様" data-tantou="鈴木(退職）">
+    <td class="row-num">15</td>
+    <td>西岡 直樹様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="渡辺 誠様" data-tantou="">
+    <td class="row-num">16</td>
+    <td>渡辺 誠様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="三好 研司様" data-tantou="">
+    <td class="row-num">17</td>
+    <td>三好 研司様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="狩野 樹様" data-tantou="">
+    <td class="row-num">18</td>
+    <td>狩野 樹様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="久野 元聖様" data-tantou="佐藤れ(退職)">
+    <td class="row-num">19</td>
+    <td>久野 元聖様</td>
+    <td>佐藤れ(退職)</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="田中 琢巳様" data-tantou="武田">
+    <td class="row-num">20</td>
+    <td>田中 琢巳様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="三塚 章様" data-tantou="佐藤れ(退職)">
+    <td class="row-num">21</td>
+    <td>三塚 章様</td>
+    <td>佐藤れ(退職)</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="菅 康平様" data-tantou="">
+    <td class="row-num">22</td>
+    <td>菅 康平様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="太田 裕様" data-tantou="">
+    <td class="row-num">23</td>
+    <td>太田 裕様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="榊原 鐘太様" data-tantou="">
+    <td class="row-num">24</td>
+    <td>榊原 鐘太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="荒川 貴司様" data-tantou="">
+    <td class="row-num">25</td>
+    <td>荒川 貴司様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="相馬 慶樹様" data-tantou="武田">
+    <td class="row-num">26</td>
+    <td>相馬 慶樹様</td>
+    <td>武田</td>
+    <td>専務・CEO</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大澤 良輔様" data-tantou="鈴木(退職）">
+    <td class="row-num">27</td>
+    <td>大澤 良輔様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="平山 秀文様" data-tantou="三浦">
+    <td class="row-num">28</td>
+    <td>平山 秀文様</td>
+    <td>三浦</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="中川 凌輔様" data-tantou="三浦">
+    <td class="row-num">29</td>
+    <td>中川 凌輔様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="布川 大記様" data-tantou="CEO">
+    <td class="row-num">30</td>
+    <td>布川 大記様</td>
+    <td>CEO</td>
+    <td>CEO・専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="矢野 孝志様" data-tantou="三浦">
+    <td class="row-num">31</td>
+    <td>矢野 孝志様</td>
+    <td>三浦</td>
+    <td>専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="中原 章充様" data-tantou="">
+    <td class="row-num">32</td>
+    <td>中原 章充様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="久野 正明様" data-tantou="鈴木(退職）">
+    <td class="row-num">33</td>
+    <td>久野 正明様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="安川 翔太様" data-tantou="鈴木（退職）">
+    <td class="row-num">34</td>
+    <td>安川 翔太様</td>
+    <td>鈴木（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="阿部 瑛一様" data-tantou="武田">
+    <td class="row-num">35</td>
+    <td>阿部 瑛一様</td>
+    <td>武田</td>
+    <td>専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="岩田 眞様" data-tantou="三浦">
+    <td class="row-num">36</td>
+    <td>岩田 眞様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="橋本 芳範様" data-tantou="三浦">
+    <td class="row-num">37</td>
+    <td>橋本 芳範様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="島根 輝久様" data-tantou="武田">
+    <td class="row-num">38</td>
+    <td>島根 輝久様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="森戸 伸昌様" data-tantou="三浦">
+    <td class="row-num">39</td>
+    <td>森戸 伸昌様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="新田 哲也様" data-tantou="鈴木（退職）">
+    <td class="row-num">40</td>
+    <td>新田 哲也様</td>
+    <td>鈴木（退職）</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="和田 祐介様" data-tantou="三浦">
+    <td class="row-num">41</td>
+    <td>和田 祐介様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="原田 誠様" data-tantou="">
+    <td class="row-num">42</td>
+    <td>原田 誠様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="水口 亮介様" data-tantou="武田">
+    <td class="row-num">43</td>
+    <td>水口 亮介様</td>
+    <td>武田</td>
+    <td>専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="坂根 穰様" data-tantou="武田">
+    <td class="row-num">44</td>
+    <td>坂根 穰様</td>
+    <td>武田</td>
+    <td>CEO</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="小林 知晃様" data-tantou="">
+    <td class="row-num">45</td>
+    <td>小林 知晃様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="石倭 慎也様" data-tantou="鈴木(退職）">
+    <td class="row-num">46</td>
+    <td>石倭 慎也様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="森田 覚様" data-tantou="武田">
+    <td class="row-num">47</td>
+    <td>森田 覚様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="尾崎 秋平様" data-tantou="">
+    <td class="row-num">48</td>
+    <td>尾崎 秋平様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="菅本 琢也様" data-tantou="武田">
+    <td class="row-num">49</td>
+    <td>菅本 琢也様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="岩崎 諭様" data-tantou="">
+    <td class="row-num">50</td>
+    <td>岩崎 諭様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="宮城 慶徳様" data-tantou="佐藤れ(退職）">
+    <td class="row-num">51</td>
+    <td>宮城 慶徳様</td>
+    <td>佐藤れ(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="田川様" data-tantou="">
+    <td class="row-num">52</td>
+    <td>田川様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="平井 啓介様" data-tantou="武田">
+    <td class="row-num">53</td>
+    <td>平井 啓介様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="後藤 英貴様" data-tantou="三浦">
+    <td class="row-num">54</td>
+    <td>後藤 英貴様</td>
+    <td>三浦</td>
+    <td>長谷川CEO</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="藤田 祥平様" data-tantou="">
+    <td class="row-num">55</td>
+    <td>藤田 祥平様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="首藤 大輔様" data-tantou="佐藤れ(退職）">
+    <td class="row-num">56</td>
+    <td>首藤 大輔様</td>
+    <td>佐藤れ(退職）</td>
+    <td>武田・専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="伏見 直樹様" data-tantou="三浦">
+    <td class="row-num">57</td>
+    <td>伏見 直樹様</td>
+    <td>三浦</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="清水 貴博様" data-tantou="佐藤れ(退職）">
+    <td class="row-num">58</td>
+    <td>清水 貴博様</td>
+    <td>佐藤れ(退職）</td>
+    <td>専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="大賀 泰人様" data-tantou="鈴木(退職)">
+    <td class="row-num">59</td>
+    <td>大賀 泰人様</td>
+    <td>鈴木(退職)</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="原田 あづま様" data-tantou="">
+    <td class="row-num">60</td>
+    <td>原田 あづま様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="村田 光匡様" data-tantou="">
+    <td class="row-num">61</td>
+    <td>村田 光匡様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="大地 汰一様" data-tantou="長谷川徹">
+    <td class="row-num">62</td>
+    <td>大地 汰一様</td>
+    <td>長谷川徹</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="金井 怜志様" data-tantou="三浦">
+    <td class="row-num">63</td>
+    <td>金井 怜志様</td>
+    <td>三浦</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>浄水器</td>
+</tr>
+<tr data-status="決済" data-name="青木 直弥様" data-tantou="菊池">
+    <td class="row-num">64</td>
+    <td>青木 直弥様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="三浦 史都様" data-tantou="菊池">
+    <td class="row-num">65</td>
+    <td>三浦 史都様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>追加→私募債、浄水器、オンライン商材</td>
+</tr>
+<tr data-status="決済" data-name="秋吉 凜太朗様" data-tantou="鈴木(退職）">
+    <td class="row-num">66</td>
+    <td>秋吉 凜太朗様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="米川 和磨様" data-tantou="佐藤（退職）">
+    <td class="row-num">67</td>
+    <td>米川 和磨様</td>
+    <td>佐藤（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="羽石 宏太様" data-tantou="佐藤（退職）">
+    <td class="row-num">68</td>
+    <td>羽石 宏太様</td>
+    <td>佐藤（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="中川 貴博様" data-tantou="菊池">
+    <td class="row-num">69</td>
+    <td>中川 貴博様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>決済後お父様介入</td>
+</tr>
+<tr data-status="" data-name="猪狩 和也様" data-tantou="">
+    <td class="row-num">70</td>
+    <td>猪狩 和也様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="林 拓真様" data-tantou="菊池">
+    <td class="row-num">71</td>
+    <td>林 拓真様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>浄水器切り替え</td>
+</tr>
+<tr data-status="" data-name="小森 千昌様" data-tantou="青木">
+    <td class="row-num">72</td>
+    <td>小森 千昌様</td>
+    <td>青木</td>
+    <td>武田・CEO</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="二階堂 裕樹様" data-tantou="三浦">
+    <td class="row-num">73</td>
+    <td>二階堂 裕樹様</td>
+    <td>三浦</td>
+    <td>石井専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="荒居 佑輔様" data-tantou="上田">
+    <td class="row-num">74</td>
+    <td>荒居 佑輔様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="池田 和樹様" data-tantou="佐藤れ（退職）">
+    <td class="row-num">75</td>
+    <td>池田 和樹様</td>
+    <td>佐藤れ（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="田代 貴規様" data-tantou="">
+    <td class="row-num">76</td>
+    <td>田代 貴規様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="北原 理様" data-tantou="上田">
+    <td class="row-num">77</td>
+    <td>北原 理様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済だが×" data-name="高瀬 一真様" data-tantou="鈴木（退職）">
+    <td class="row-num">78</td>
+    <td>高瀬 一真様</td>
+    <td>鈴木（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済だが">決済だが×</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大細田 伊吹様" data-tantou="上田">
+    <td class="row-num">79</td>
+    <td>大細田 伊吹様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="西村 大輔様" data-tantou="佐藤（退職）">
+    <td class="row-num">80</td>
+    <td>西村 大輔様</td>
+    <td>佐藤（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="中村 淑久様" data-tantou="">
+    <td class="row-num">81</td>
+    <td>中村 淑久様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="宮田 脩平様" data-tantou="佐藤れ（退職）">
+    <td class="row-num">82</td>
+    <td>宮田 脩平様</td>
+    <td>佐藤れ（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大谷 直樹様" data-tantou="鈴木(退職）">
+    <td class="row-num">83</td>
+    <td>大谷 直樹様</td>
+    <td>鈴木(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="伊藤 正法様" data-tantou="三浦">
+    <td class="row-num">84</td>
+    <td>伊藤 正法様</td>
+    <td>三浦</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="石井 浩治様" data-tantou="上田">
+    <td class="row-num">85</td>
+    <td>石井 浩治様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="石井 宗様" data-tantou="菊池">
+    <td class="row-num">86</td>
+    <td>石井 宗様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大武 史弥様" data-tantou="">
+    <td class="row-num">87</td>
+    <td>大武 史弥様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="中井様" data-tantou="">
+    <td class="row-num">88</td>
+    <td>中井様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="弓野 直樹様" data-tantou="上田">
+    <td class="row-num">89</td>
+    <td>弓野 直樹様</td>
+    <td>上田</td>
+    <td>鈴木(退職者)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="荒井 遼太様" data-tantou="鈴木（退職者)">
+    <td class="row-num">90</td>
+    <td>荒井 遼太様</td>
+    <td>鈴木（退職者)</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済だが×" data-name="高橋 聖昌様" data-tantou="上田">
+    <td class="row-num">91</td>
+    <td>高橋 聖昌様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済だが">決済だが×</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="藤野 和喜様" data-tantou="坂本">
+    <td class="row-num">92</td>
+    <td>藤野 和喜様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="小瀧 拓海様" data-tantou="">
+    <td class="row-num">93</td>
+    <td>小瀧 拓海様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="片倉 伸様" data-tantou="三浦">
+    <td class="row-num">94</td>
+    <td>片倉 伸様</td>
+    <td>三浦</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="関口 賢太様" data-tantou="三浦">
+    <td class="row-num">95</td>
+    <td>関口 賢太様</td>
+    <td>三浦</td>
+    <td>鈴木</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="酒井 耕平様" data-tantou="佐藤(退職）">
+    <td class="row-num">96</td>
+    <td>酒井 耕平様</td>
+    <td>佐藤(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>内容証明入って打ち切り</td>
+</tr>
+<tr data-status="打ち切り" data-name="伊田 航様" data-tantou="上田">
+    <td class="row-num">97</td>
+    <td>伊田 航様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>浄水器販売</td>
+</tr>
+<tr data-status="" data-name="阿部 進様" data-tantou="菊池">
+    <td class="row-num">98</td>
+    <td>阿部 進様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="梶山 知孝様" data-tantou="坂本">
+    <td class="row-num">99</td>
+    <td>梶山 知孝様</td>
+    <td>坂本</td>
+    <td>武田・専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>リライズとバッティング</td>
+</tr>
+<tr data-status="決済" data-name="川口 竜平様" data-tantou="坂本">
+    <td class="row-num">100</td>
+    <td>川口 竜平様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="藤田 佑一様" data-tantou="">
+    <td class="row-num">101</td>
+    <td>藤田 佑一様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="日ノ澤 祥悟様" data-tantou="坂本">
+    <td class="row-num">102</td>
+    <td>日ノ澤 祥悟様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="小松 龍生様" data-tantou="上田">
+    <td class="row-num">103</td>
+    <td>小松 龍生様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td>93万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="池田 裕也様" data-tantou="坂本">
+    <td class="row-num">104</td>
+    <td>池田 裕也様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="青木 直冬様" data-tantou="坂本">
+    <td class="row-num">105</td>
+    <td>青木 直冬様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="吉村 翔平様" data-tantou="三浦">
+    <td class="row-num">106</td>
+    <td>吉村 翔平様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="川崎 翔様" data-tantou="上田">
+    <td class="row-num">107</td>
+    <td>川崎 翔様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="矢吹 時禎様" data-tantou="菊池">
+    <td class="row-num">108</td>
+    <td>矢吹 時禎様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>追加→オンライン商材</td>
+</tr>
+<tr data-status="決済" data-name="高橋 英史様" data-tantou="菊池">
+    <td class="row-num">109</td>
+    <td>高橋 英史様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="平野 克彦様" data-tantou="">
+    <td class="row-num">110</td>
+    <td>平野 克彦様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="池田 慧様" data-tantou="上田">
+    <td class="row-num">111</td>
+    <td>池田 慧様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>加入済み</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="香坂 明様" data-tantou="上田">
+    <td class="row-num">112</td>
+    <td>香坂 明様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="佐藤 富男様" data-tantou="上田">
+    <td class="row-num">113</td>
+    <td>佐藤 富男様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="宮本 敬志様" data-tantou="武田">
+    <td class="row-num">114</td>
+    <td>宮本 敬志様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="佐々木 拓洋様" data-tantou="上田">
+    <td class="row-num">115</td>
+    <td>佐々木 拓洋様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="江口 雄登様" data-tantou="菊池">
+    <td class="row-num">116</td>
+    <td>江口 雄登様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="野中 俊之介様" data-tantou="上田">
+    <td class="row-num">117</td>
+    <td>野中 俊之介様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="河田 優弥様" data-tantou="坂本">
+    <td class="row-num">118</td>
+    <td>河田 優弥様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="伊澤 康平様" data-tantou="上田">
+    <td class="row-num">119</td>
+    <td>伊澤 康平様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="木村 直矢様" data-tantou="菊池">
+    <td class="row-num">120</td>
+    <td>木村 直矢様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="関川 貴大様" data-tantou="武田">
+    <td class="row-num">121</td>
+    <td>関川 貴大様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="山中 貴大様" data-tantou="上田">
+    <td class="row-num">122</td>
+    <td>山中 貴大様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="中込 慧様" data-tantou="鈴木（退職）">
+    <td class="row-num">123</td>
+    <td>中込 慧様</td>
+    <td>鈴木（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="武井 涼様" data-tantou="鈴木">
+    <td class="row-num">124</td>
+    <td>武井 涼様</td>
+    <td>鈴木</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大原 和剛様" data-tantou="">
+    <td class="row-num">125</td>
+    <td>大原 和剛様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="毛利 真之様" data-tantou="">
+    <td class="row-num">126</td>
+    <td>毛利 真之様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="三木 直樹様" data-tantou="菊池">
+    <td class="row-num">127</td>
+    <td>三木 直樹様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="梅津 聖也様" data-tantou="三浦">
+    <td class="row-num">128</td>
+    <td>梅津 聖也様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="清水 寛朗様" data-tantou="坂本">
+    <td class="row-num">129</td>
+    <td>清水 寛朗様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="田羅間 大貴様" data-tantou="">
+    <td class="row-num">130</td>
+    <td>田羅間 大貴様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="夏目 裕貴様" data-tantou="武田">
+    <td class="row-num">131</td>
+    <td>夏目 裕貴様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="小林 誠様" data-tantou="">
+    <td class="row-num">132</td>
+    <td>小林 誠様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="帯刀 洋太様" data-tantou="坂本">
+    <td class="row-num">133</td>
+    <td>帯刀 洋太様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td>552万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="橋本 大地様" data-tantou="上田">
+    <td class="row-num">134</td>
+    <td>橋本 大地様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="赤堀 智也様" data-tantou="菊池">
+    <td class="row-num">135</td>
+    <td>赤堀 智也様</td>
+    <td>菊池</td>
+    <td>鈴木・武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="徳能 敏彰様" data-tantou="坂本">
+    <td class="row-num">136</td>
+    <td>徳能 敏彰様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td>450万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="小川 賢二様" data-tantou="坂本">
+    <td class="row-num">137</td>
+    <td>小川 賢二様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="戸部 雄太様" data-tantou="">
+    <td class="row-num">138</td>
+    <td>戸部 雄太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="植松 尚紀様" data-tantou="">
+    <td class="row-num">139</td>
+    <td>植松 尚紀様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="青木 宗寿様" data-tantou="坂本">
+    <td class="row-num">140</td>
+    <td>青木 宗寿様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td>520万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大浦 宏斗様" data-tantou="">
+    <td class="row-num">141</td>
+    <td>大浦 宏斗様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="前川 浩之様" data-tantou="">
+    <td class="row-num">142</td>
+    <td>前川 浩之様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="橋本 貴史様" data-tantou="">
+    <td class="row-num">143</td>
+    <td>橋本 貴史様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="十倉 直希様" data-tantou="鈴木（退職）">
+    <td class="row-num">144</td>
+    <td>十倉 直希様</td>
+    <td>鈴木（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>契約済み</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>2024/12/24 500万預かり　更新</td>
+</tr>
+<tr data-status="決済" data-name="橋本 浩利様" data-tantou="菊池">
+    <td class="row-num">145</td>
+    <td>橋本 浩利様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="青木 優太様" data-tantou="上田">
+    <td class="row-num">146</td>
+    <td>青木 優太様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="杉山 旭様" data-tantou="坂本">
+    <td class="row-num">147</td>
+    <td>杉山 旭様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済だが×" data-name="佐々木 拓斗様" data-tantou="上田">
+    <td class="row-num">148</td>
+    <td>佐々木 拓斗様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済だが">決済だが×</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="佐藤 香介様" data-tantou="坂本">
+    <td class="row-num">149</td>
+    <td>佐藤 香介様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="藤木 生聖様" data-tantou="坂本">
+    <td class="row-num">150</td>
+    <td>藤木 生聖様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td>568万円</td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="柿本 武蔵様" data-tantou="">
+    <td class="row-num">151</td>
+    <td>柿本 武蔵様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="金丸 真也様" data-tantou="坂本">
+    <td class="row-num">152</td>
+    <td>金丸 真也様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="小川 克弥様" data-tantou="上田">
+    <td class="row-num">153</td>
+    <td>小川 克弥様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="滝川 昇平様" data-tantou="尾崎（退職）">
+    <td class="row-num">154</td>
+    <td>滝川 昇平様</td>
+    <td>尾崎（退職）</td>
+    <td>鈴木（退職）</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="丸 純貴様" data-tantou="菊池">
+    <td class="row-num">155</td>
+    <td>丸 純貴様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="土橋 勇貴様" data-tantou="菊池">
+    <td class="row-num">156</td>
+    <td>土橋 勇貴様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="山田 裕貴様" data-tantou="">
+    <td class="row-num">157</td>
+    <td>山田 裕貴様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="宮川 留徳様" data-tantou="尾崎（退職）">
+    <td class="row-num">158</td>
+    <td>宮川 留徳様</td>
+    <td>尾崎（退職）</td>
+    <td>佐藤れ・武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="松田 慎也様" data-tantou="上田">
+    <td class="row-num">159</td>
+    <td>松田 慎也様</td>
+    <td>上田</td>
+    <td>上田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="冨木 徹様" data-tantou="尾崎">
+    <td class="row-num">160</td>
+    <td>冨木 徹様</td>
+    <td>尾崎</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="小原 一樹様" data-tantou="坂本">
+    <td class="row-num">161</td>
+    <td>小原 一樹様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="鈴木 瑛信様" data-tantou="">
+    <td class="row-num">162</td>
+    <td>鈴木 瑛信様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="鷲見 侑一郎様" data-tantou="犬塚">
+    <td class="row-num">163</td>
+    <td>鷲見 侑一郎様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="古屋 慎吾様" data-tantou="菊池">
+    <td class="row-num">164</td>
+    <td>古屋 慎吾様</td>
+    <td>菊池</td>
+    <td>鈴木(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="神谷 直樹様" data-tantou="">
+    <td class="row-num">165</td>
+    <td>神谷 直樹様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="土田 真之介様" data-tantou="上田">
+    <td class="row-num">166</td>
+    <td>土田 真之介様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td>200万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="鈴木 將樹様" data-tantou="坂本">
+    <td class="row-num">167</td>
+    <td>鈴木 將樹様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="川村 有輝様" data-tantou="菊池">
+    <td class="row-num">168</td>
+    <td>川村 有輝様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>追加→浄水器、私募債、オンライン商材</td>
+</tr>
+<tr data-status="" data-name="堀越 涼太様" data-tantou="菊池">
+    <td class="row-num">169</td>
+    <td>堀越 涼太様</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="杉浦 雄太様" data-tantou="">
+    <td class="row-num">170</td>
+    <td>杉浦 雄太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="岸本 楓莉様" data-tantou="犬塚">
+    <td class="row-num">171</td>
+    <td>岸本 楓莉様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="布川 輝峰様" data-tantou="">
+    <td class="row-num">172</td>
+    <td>布川 輝峰様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="毛馬 敏様" data-tantou="菊池">
+    <td class="row-num">173</td>
+    <td>毛馬 敏様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>追加→太陽光</td>
+</tr>
+<tr data-status="決済" data-name="遠藤 宏大様" data-tantou="菊池">
+    <td class="row-num">174</td>
+    <td>遠藤 宏大様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="風間 健二様" data-tantou="坂本">
+    <td class="row-num">175</td>
+    <td>風間 健二様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="室谷 祥生様" data-tantou="">
+    <td class="row-num">176</td>
+    <td>室谷 祥生様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="川名 翔也様" data-tantou="菊池">
+    <td class="row-num">177</td>
+    <td>川名 翔也様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="片桐 翔太様" data-tantou="三浦">
+    <td class="row-num">178</td>
+    <td>片桐 翔太様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="杉山 拓也様" data-tantou="菊池">
+    <td class="row-num">179</td>
+    <td>杉山 拓也様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="大塚 友裕様" data-tantou="柏尾（退職）">
+    <td class="row-num">180</td>
+    <td>大塚 友裕様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="臼井 勇貴様" data-tantou="上田">
+    <td class="row-num">181</td>
+    <td>臼井 勇貴様</td>
+    <td>上田</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="古庄 永遠様" data-tantou="藪">
+    <td class="row-num">182</td>
+    <td>古庄 永遠様</td>
+    <td>藪</td>
+    <td>鈴木</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="鷲尾 旺保様" data-tantou="鈴木">
+    <td class="row-num">183</td>
+    <td>鷲尾 旺保様</td>
+    <td>鈴木</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="稲光 玄様" data-tantou="上田">
+    <td class="row-num">184</td>
+    <td>稲光 玄様</td>
+    <td>上田</td>
+    <td>上田</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td>太陽光提案済み</td>
+</tr>
+<tr data-status="" data-name="杉浦 悠様" data-tantou="坂本">
+    <td class="row-num">185</td>
+    <td>杉浦 悠様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="舛元 宗一郎様" data-tantou="上田">
+    <td class="row-num">186</td>
+    <td>舛元 宗一郎様</td>
+    <td>上田</td>
+    <td>上田</td>
+    <td>50万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="松本 健太様" data-tantou="柏尾（退職）">
+    <td class="row-num">187</td>
+    <td>松本 健太様</td>
+    <td>柏尾（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="萩野 輝樹様" data-tantou="犬塚">
+    <td class="row-num">188</td>
+    <td>萩野 輝樹様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="石田 翔悟様" data-tantou="尾崎">
+    <td class="row-num">189</td>
+    <td>石田 翔悟様</td>
+    <td>尾崎</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="勝田 直興様" data-tantou="尾崎">
+    <td class="row-num">190</td>
+    <td>勝田 直興様</td>
+    <td>尾崎</td>
+    <td>鈴木</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="宮内 大輔様" data-tantou="尾崎">
+    <td class="row-num">191</td>
+    <td>宮内 大輔様</td>
+    <td>尾崎</td>
+    <td>鈴木</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="安泉 ケヴィンマイケルジュニア様" data-tantou="鈴木（退職）">
+    <td class="row-num">192</td>
+    <td>安泉 ケヴィンマイケルジュニア様</td>
+    <td>鈴木（退職）</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="堀江 萌子様" data-tantou="菊池">
+    <td class="row-num">193</td>
+    <td>堀江 萌子様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="増子 颯太様" data-tantou="犬塚">
+    <td class="row-num">194</td>
+    <td>増子 颯太様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="永田 玄清様" data-tantou="坂本">
+    <td class="row-num">195</td>
+    <td>永田 玄清様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="長島 翔太様" data-tantou="小林">
+    <td class="row-num">196</td>
+    <td>長島 翔太様</td>
+    <td>小林</td>
+    <td>武田</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="久世 竜様" data-tantou="藪">
+    <td class="row-num">197</td>
+    <td>久世 竜様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="山川 将範様" data-tantou="">
+    <td class="row-num">198</td>
+    <td>山川 将範様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="勘川 凌汰様" data-tantou="菊池">
+    <td class="row-num">199</td>
+    <td>勘川 凌汰様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="小松 千鶴様" data-tantou="小林">
+    <td class="row-num">200</td>
+    <td>小松 千鶴様</td>
+    <td>小林</td>
+    <td>武田</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="森本 奏音様" data-tantou="犬塚">
+    <td class="row-num">201</td>
+    <td>森本 奏音様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="森戸 健太様" data-tantou="菊池">
+    <td class="row-num">202</td>
+    <td>森戸 健太様</td>
+    <td>菊池</td>
+    <td>佐藤(退職)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="宮田 健登様" data-tantou="犬塚">
+    <td class="row-num">203</td>
+    <td>宮田 健登様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="鈴木 龍也様" data-tantou="坂本">
+    <td class="row-num">204</td>
+    <td>鈴木 龍也様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="根本 隆弘様" data-tantou="坂本">
+    <td class="row-num">205</td>
+    <td>根本 隆弘様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="小笠原 星様" data-tantou="小林">
+    <td class="row-num">206</td>
+    <td>小笠原 星様</td>
+    <td>小林</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="山際 大雅様" data-tantou="尾崎（退職）">
+    <td class="row-num">207</td>
+    <td>山際 大雅様</td>
+    <td>尾崎（退職）</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td>断り</td>
+</tr>
+<tr data-status="否決" data-name="松本 冬尉様" data-tantou="坂本">
+    <td class="row-num">208</td>
+    <td>松本 冬尉様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="友利 政士様" data-tantou="上田">
+    <td class="row-num">209</td>
+    <td>友利 政士様</td>
+    <td>上田</td>
+    <td>佐藤(退職者)</td>
+    <td>0円</td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td>未提案</td>
+    <td>加入済み</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="今井 宏太郎様" data-tantou="坂本">
+    <td class="row-num">210</td>
+    <td>今井 宏太郎様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="小舛 幸一郎様" data-tantou="上田">
+    <td class="row-num">211</td>
+    <td>小舛 幸一郎様</td>
+    <td>上田</td>
+    <td>佐藤(退職者)</td>
+    <td>0円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="松口 孝様" data-tantou="上田">
+    <td class="row-num">212</td>
+    <td>松口 孝様</td>
+    <td>上田</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="山野内 優志様" data-tantou="小林">
+    <td class="row-num">213</td>
+    <td>山野内 優志様</td>
+    <td>小林</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="武井 諒様" data-tantou="鈴木">
+    <td class="row-num">214</td>
+    <td>武井 諒様</td>
+    <td>鈴木</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="渡辺 敦哉様" data-tantou="犬塚">
+    <td class="row-num">215</td>
+    <td>渡辺 敦哉様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="坂上 宗希様" data-tantou="">
+    <td class="row-num">216</td>
+    <td>坂上 宗希様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="阿部 高也様" data-tantou="">
+    <td class="row-num">217</td>
+    <td>阿部 高也様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="安藤 奨杜様" data-tantou="">
+    <td class="row-num">218</td>
+    <td>安藤 奨杜様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="宮崎 真樹様" data-tantou="上田">
+    <td class="row-num">219</td>
+    <td>宮崎 真樹様</td>
+    <td>上田</td>
+    <td>佐藤</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="高橋 信幸様" data-tantou="犬塚">
+    <td class="row-num">220</td>
+    <td>高橋 信幸様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="蓑内 裕様" data-tantou="尾崎">
+    <td class="row-num">221</td>
+    <td>蓑内 裕様</td>
+    <td>尾崎</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="川口 友希様" data-tantou="坂本">
+    <td class="row-num">222</td>
+    <td>川口 友希様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="八木原 巧真様" data-tantou="柏尾（退職）">
+    <td class="row-num">223</td>
+    <td>八木原 巧真様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="橋本 芳恵様" data-tantou="尾崎(退職)">
+    <td class="row-num">224</td>
+    <td>橋本 芳恵様</td>
+    <td>尾崎(退職)</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="清水 大智様" data-tantou="">
+    <td class="row-num">225</td>
+    <td>清水 大智様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="松土 尚行様" data-tantou="犬塚">
+    <td class="row-num">226</td>
+    <td>松土 尚行様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="高橋 勇気様" data-tantou="坂本">
+    <td class="row-num">227</td>
+    <td>高橋 勇気様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="今飯田 祥様" data-tantou="坂本">
+    <td class="row-num">228</td>
+    <td>今飯田 祥様</td>
+    <td>坂本</td>
+    <td>三浦・武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="川島 岳己様" data-tantou="犬塚">
+    <td class="row-num">229</td>
+    <td>川島 岳己様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="生田目 真也様" data-tantou="">
+    <td class="row-num">230</td>
+    <td>生田目 真也様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="西口 佳佑様" data-tantou="柏尾">
+    <td class="row-num">231</td>
+    <td>西口 佳佑様</td>
+    <td>柏尾</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="中 雅史様" data-tantou="柏尾（退職）">
+    <td class="row-num">232</td>
+    <td>中 雅史様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="長田 裕人様" data-tantou="尾崎（退職）">
+    <td class="row-num">233</td>
+    <td>長田 裕人様</td>
+    <td>尾崎（退職）</td>
+    <td>小林</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="木村 瞬様" data-tantou="犬塚">
+    <td class="row-num">234</td>
+    <td>木村 瞬様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="川崎 都史様" data-tantou="菊池">
+    <td class="row-num">235</td>
+    <td>川崎 都史様</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td>オンライン商材切り替え</td>
+</tr>
+<tr data-status="打ち切り" data-name="神山 翔太朗様" data-tantou="犬塚">
+    <td class="row-num">236</td>
+    <td>神山 翔太朗様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="佐藤 晃希様" data-tantou="柏尾">
+    <td class="row-num">237</td>
+    <td>佐藤 晃希様</td>
+    <td>柏尾</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="佐々木 貴紀様" data-tantou="犬塚">
+    <td class="row-num">238</td>
+    <td>佐々木 貴紀様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="忍田 孝博様" data-tantou="柏尾（退職）">
+    <td class="row-num">239</td>
+    <td>忍田 孝博様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="堤井 雄太様" data-tantou="菊池">
+    <td class="row-num">240</td>
+    <td>堤井 雄太様</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="炭竈 健太郎様" data-tantou="酒井">
+    <td class="row-num">241</td>
+    <td>炭竈 健太郎様</td>
+    <td>酒井</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="永井 航平様" data-tantou="坂本">
+    <td class="row-num">242</td>
+    <td>永井 航平様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="徳島 拓海様" data-tantou="">
+    <td class="row-num">243</td>
+    <td>徳島 拓海様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="瀧田 柾様" data-tantou="">
+    <td class="row-num">244</td>
+    <td>瀧田 柾様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="尾辻 心一様" data-tantou="">
+    <td class="row-num">245</td>
+    <td>尾辻 心一様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="白石 健裕様" data-tantou="上田">
+    <td class="row-num">246</td>
+    <td>白石 健裕様</td>
+    <td>上田</td>
+    <td>上田</td>
+    <td>0円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="鴨井 碧希様" data-tantou="尾崎（退職）">
+    <td class="row-num">247</td>
+    <td>鴨井 碧希様</td>
+    <td>尾崎（退職）</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="青木 響也様" data-tantou="">
+    <td class="row-num">248</td>
+    <td>青木 響也様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="淵上 洋幸様" data-tantou="">
+    <td class="row-num">249</td>
+    <td>淵上 洋幸様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="宇野 竜介様" data-tantou="藪">
+    <td class="row-num">250</td>
+    <td>宇野 竜介様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td>2026/1/29 200万〜</td>
+</tr>
+<tr data-status="決済" data-name="伊藤 甫様" data-tantou="小林">
+    <td class="row-num">251</td>
+    <td>伊藤 甫様</td>
+    <td>小林</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="河瀬 佑哉様" data-tantou="犬塚">
+    <td class="row-num">252</td>
+    <td>河瀬 佑哉様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="城 大吾様" data-tantou="藪">
+    <td class="row-num">253</td>
+    <td>城 大吾様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td>50万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="芝本 真吾様" data-tantou="犬塚">
+    <td class="row-num">254</td>
+    <td>芝本 真吾様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="中村 豪留様" data-tantou="藪">
+    <td class="row-num">255</td>
+    <td>中村 豪留様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="橋本 温稀様" data-tantou="">
+    <td class="row-num">256</td>
+    <td>橋本 温稀様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="北 昌明様" data-tantou="柏尾（退職）">
+    <td class="row-num">257</td>
+    <td>北 昌明様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="那須 洸太様" data-tantou="">
+    <td class="row-num">258</td>
+    <td>那須 洸太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="笠井 香織様" data-tantou="武田">
+    <td class="row-num">259</td>
+    <td>笠井 香織様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="松岡 龍星様" data-tantou="犬塚">
+    <td class="row-num">260</td>
+    <td>松岡 龍星様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="髙橋 希様" data-tantou="犬塚">
+    <td class="row-num">261</td>
+    <td>髙橋 希様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="稗田 博文様" data-tantou="犬塚">
+    <td class="row-num">262</td>
+    <td>稗田 博文様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="渡部 雄大様" data-tantou="犬塚">
+    <td class="row-num">263</td>
+    <td>渡部 雄大様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="荒木 実音様" data-tantou="上田">
+    <td class="row-num">264</td>
+    <td>荒木 実音様</td>
+    <td>上田</td>
+    <td>上田</td>
+    <td>0円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="渡辺 悠太様" data-tantou="">
+    <td class="row-num">265</td>
+    <td>渡辺 悠太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="太田 利希様" data-tantou="柏尾">
+    <td class="row-num">266</td>
+    <td>太田 利希様</td>
+    <td>柏尾</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="赤澤 俊輔様" data-tantou="犬塚">
+    <td class="row-num">267</td>
+    <td>赤澤 俊輔様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="西村 塁様" data-tantou="犬塚">
+    <td class="row-num">268</td>
+    <td>西村 塁様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="猿渡 敬太様" data-tantou="">
+    <td class="row-num">269</td>
+    <td>猿渡 敬太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="坂部 峻也様" data-tantou="佐藤輝(退職）">
+    <td class="row-num">270</td>
+    <td>坂部 峻也様</td>
+    <td>佐藤輝(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="鈴木 瑛亮様" data-tantou="藪">
+    <td class="row-num">271</td>
+    <td>鈴木 瑛亮様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td>20万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="鈴木 僚太様" data-tantou="尾崎(退職)">
+    <td class="row-num">272</td>
+    <td>鈴木 僚太様</td>
+    <td>尾崎(退職)</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="小澤 承可様" data-tantou="菊池">
+    <td class="row-num">273</td>
+    <td>小澤 承可様</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="阿部 龍太様" data-tantou="坂本">
+    <td class="row-num">274</td>
+    <td>阿部 龍太様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="浅井 望様" data-tantou="尾崎（退職）">
+    <td class="row-num">275</td>
+    <td>浅井 望様</td>
+    <td>尾崎（退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="吉田 昌平様" data-tantou="犬塚">
+    <td class="row-num">276</td>
+    <td>吉田 昌平様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="藤田 雅史様" data-tantou="尾崎">
+    <td class="row-num">277</td>
+    <td>藤田 雅史様</td>
+    <td>尾崎</td>
+    <td>小林</td>
+    <td>100万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td>2026/1/16 100万円</td>
+</tr>
+<tr data-status="決済" data-name="山本 清文様" data-tantou="専務">
+    <td class="row-num">278</td>
+    <td>山本 清文様</td>
+    <td>専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="笠原 遊太様" data-tantou="坂本">
+    <td class="row-num">279</td>
+    <td>笠原 遊太様</td>
+    <td>坂本</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="田城 弘統様" data-tantou="菊池">
+    <td class="row-num">280</td>
+    <td>田城 弘統様</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="佐久間 潤様" data-tantou="坂本">
+    <td class="row-num">281</td>
+    <td>佐久間 潤様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="三瓶 真冬様" data-tantou="坂本">
+    <td class="row-num">282</td>
+    <td>三瓶 真冬様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="宮下 直人様" data-tantou="">
+    <td class="row-num">283</td>
+    <td>宮下 直人様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="山田 芳裕様" data-tantou="尾崎">
+    <td class="row-num">284</td>
+    <td>山田 芳裕様</td>
+    <td>尾崎</td>
+    <td>小林</td>
+    <td>200万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td>2025/9/25 200万円</td>
+</tr>
+<tr data-status="決済" data-name="山田 凛平様" data-tantou="藪">
+    <td class="row-num">285</td>
+    <td>山田 凛平様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td>100万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="北原 拓弥様" data-tantou="三浦">
+    <td class="row-num">286</td>
+    <td>北原 拓弥様</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="中村 亮輔様" data-tantou="藪">
+    <td class="row-num">287</td>
+    <td>中村 亮輔様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="板敷 磨歩様" data-tantou="佐藤(れ)">
+    <td class="row-num">288</td>
+    <td>板敷 磨歩様</td>
+    <td>佐藤(れ)</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="市来 伶太様" data-tantou="坂本">
+    <td class="row-num">289</td>
+    <td>市来 伶太様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="平松 雅弘様" data-tantou="菊池">
+    <td class="row-num">290</td>
+    <td>平松 雅弘様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="稲葉 優実様" data-tantou="犬塚">
+    <td class="row-num">291</td>
+    <td>稲葉 優実様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="冨地 将也様" data-tantou="尾崎">
+    <td class="row-num">292</td>
+    <td>冨地 将也様</td>
+    <td>尾崎</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="清水 智様" data-tantou="犬塚">
+    <td class="row-num">293</td>
+    <td>清水 智様</td>
+    <td>犬塚</td>
+    <td>佐藤</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="和久田 颯太様" data-tantou="">
+    <td class="row-num">294</td>
+    <td>和久田 颯太様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="田中 彰悟様" data-tantou="">
+    <td class="row-num">295</td>
+    <td>田中 彰悟様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="高野橋 拓巳様" data-tantou="酒井">
+    <td class="row-num">296</td>
+    <td>高野橋 拓巳様</td>
+    <td>酒井</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="西村 翔様" data-tantou="三浦">
+    <td class="row-num">297</td>
+    <td>西村 翔様</td>
+    <td>三浦</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="朽﨑 昭様" data-tantou="">
+    <td class="row-num">298</td>
+    <td>朽﨑 昭様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="綱川 大吾様" data-tantou="菊池">
+    <td class="row-num">299</td>
+    <td>綱川 大吾様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="橋本 諒多様" data-tantou="">
+    <td class="row-num">300</td>
+    <td>橋本 諒多様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="井上 凛様" data-tantou="尾崎(退職）">
+    <td class="row-num">301</td>
+    <td>井上 凛様</td>
+    <td>尾崎(退職）</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="水落 悠介様" data-tantou="佐藤れ(退職）">
+    <td class="row-num">302</td>
+    <td>水落 悠介様</td>
+    <td>佐藤れ(退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="平原 龍二様" data-tantou="菊池">
+    <td class="row-num">303</td>
+    <td>平原 龍二様</td>
+    <td>菊池</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="笹尾 貴務様" data-tantou="上田">
+    <td class="row-num">304</td>
+    <td>笹尾 貴務様</td>
+    <td>上田</td>
+    <td>上田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="本田 亘様" data-tantou="菊池">
+    <td class="row-num">305</td>
+    <td>本田 亘様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="浅野 正行様" data-tantou="犬塚">
+    <td class="row-num">306</td>
+    <td>浅野 正行様</td>
+    <td>犬塚</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="大和田 敬太様" data-tantou="坂本">
+    <td class="row-num">307</td>
+    <td>大和田 敬太様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="池田 正志様" data-tantou="柏尾（退職）">
+    <td class="row-num">308</td>
+    <td>池田 正志様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="黒澤 直仁様" data-tantou="坂本">
+    <td class="row-num">309</td>
+    <td>黒澤 直仁様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="髙橋 駿平様" data-tantou="坂本">
+    <td class="row-num">310</td>
+    <td>髙橋 駿平様</td>
+    <td>坂本</td>
+    <td>上田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="鈴木 英信様" data-tantou="佐藤れ（退職）">
+    <td class="row-num">311</td>
+    <td>鈴木 英信様</td>
+    <td>佐藤れ（退職）</td>
+    <td>鈴木(退職）・武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="田中 啓登様" data-tantou="">
+    <td class="row-num">312</td>
+    <td>田中 啓登様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="長谷川 一鷹様" data-tantou="酒井">
+    <td class="row-num">313</td>
+    <td>長谷川 一鷹様</td>
+    <td>酒井</td>
+    <td>上田</td>
+    <td>10万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td>未提案</td>
+    <td>未加入</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="大西 翼様" data-tantou="柏尾（退職）">
+    <td class="row-num">314</td>
+    <td>大西 翼様</td>
+    <td>柏尾（退職）</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="吉本 恭平様" data-tantou="尾崎">
+    <td class="row-num">315</td>
+    <td>吉本 恭平様</td>
+    <td>尾崎</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="福本 勘太様" data-tantou="小林">
+    <td class="row-num">316</td>
+    <td>福本 勘太様</td>
+    <td>小林</td>
+    <td>武田CMO</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="髙橋 昌太様" data-tantou="菊池">
+    <td class="row-num">317</td>
+    <td>髙橋 昌太様</td>
+    <td>菊池</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="佐藤 香介様" data-tantou="坂本">
+    <td class="row-num">318</td>
+    <td>佐藤 香介様</td>
+    <td>坂本</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="大澤 翔太様" data-tantou="菊池">
+    <td class="row-num">319</td>
+    <td>大澤 翔太様</td>
+    <td>菊池</td>
+    <td>武田・専務</td>
+    <td>582万円</td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="大崎 秀弥様" data-tantou="菊池">
+    <td class="row-num">320</td>
+    <td>大崎 秀弥様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="疋田 裕也様" data-tantou="柏尾">
+    <td class="row-num">321</td>
+    <td>疋田 裕也様</td>
+    <td>柏尾</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="松下 将様" data-tantou="太田">
+    <td class="row-num">322</td>
+    <td>松下 将様</td>
+    <td>太田</td>
+    <td>小林</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="佐竹 俊吾様" data-tantou="坂本・三浦">
+    <td class="row-num">323</td>
+    <td>佐竹 俊吾様</td>
+    <td>坂本・三浦</td>
+    <td>武田・専務・CEO</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="否決" data-name="米山 和江様" data-tantou="武田">
+    <td class="row-num">324</td>
+    <td>米山 和江様</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-否決">否決</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="野口 真聖様" data-tantou="平野">
+    <td class="row-num">325</td>
+    <td>野口 真聖様</td>
+    <td>平野</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="井上 央山様" data-tantou="坂本">
+    <td class="row-num">326</td>
+    <td>井上 央山様</td>
+    <td>坂本</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="田中 慎一様" data-tantou="">
+    <td class="row-num">327</td>
+    <td>田中 慎一様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="黒岩 峻一様" data-tantou="">
+    <td class="row-num">328</td>
+    <td>黒岩 峻一様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="塚本達也様" data-tantou="酒井">
+    <td class="row-num">329</td>
+    <td>塚本達也様</td>
+    <td>酒井</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="" data-name="髙橋拓也様" data-tantou="酒井">
+    <td class="row-num">330</td>
+    <td>髙橋拓也様</td>
+    <td>酒井</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="菊池嘉彦様" data-tantou="犬塚">
+    <td class="row-num">331</td>
+    <td>菊池嘉彦様</td>
+    <td>犬塚</td>
+    <td>上田　三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="染谷龍吾様" data-tantou="菊池">
+    <td class="row-num">332</td>
+    <td>染谷龍吾様</td>
+    <td>菊池</td>
+    <td>武田・専務</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="中村博様" data-tantou="藪">
+    <td class="row-num">333</td>
+    <td>中村博様</td>
+    <td>藪</td>
+    <td>小林</td>
+    <td>0万円</td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="杉浦友哉様" data-tantou="犬塚">
+    <td class="row-num">334</td>
+    <td>杉浦友哉様</td>
+    <td>犬塚</td>
+    <td>上田</td>
+    <td>762万円</td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td>契約済み</td>
+    <td>未加入</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="佐川大介様" data-tantou="酒井">
+    <td class="row-num">335</td>
+    <td>佐川大介様</td>
+    <td>酒井</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="決済" data-name="市毛皓大様" data-tantou="菊池">
+    <td class="row-num">336</td>
+    <td>市毛皓大様</td>
+    <td>菊池</td>
+    <td>武田</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-決済">決済</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="瀬ノ上昌平様" data-tantou="犬塚">
+    <td class="row-num">337</td>
+    <td>瀬ノ上昌平様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="打ち切り" data-name="小澤泰士様" data-tantou="犬塚">
+    <td class="row-num">338</td>
+    <td>小澤泰士様</td>
+    <td>犬塚</td>
+    <td>三浦</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-打ち切り">打ち切り</span></td>
+    <td>未提案</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+<tr data-status="進行中" data-name="太田利希様" data-tantou="">
+    <td class="row-num">339</td>
+    <td>太田利希様</td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="status-badge status-進行中">進行中</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+    <td><span class="no-data">-</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<script>
+let currentFilter = '';
+
+function filterTable() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const rows = document.querySelectorAll('#customerTable tbody tr');
+    rows.forEach(row => {
+        const name = (row.getAttribute('data-name') || '').toLowerCase();
+        const tantou = (row.getAttribute('data-tantou') || '').toLowerCase();
+        const text = row.textContent.toLowerCase();
+        const matchSearch = !input || text.includes(input);
+        const status = row.getAttribute('data-status') || '';
+        let matchFilter = true;
+        if (currentFilter === 'none') {
+            matchFilter = !status;
+        } else if (currentFilter) {
+            matchFilter = status.includes(currentFilter);
+        }
+        row.style.display = (matchSearch && matchFilter) ? '' : 'none';
+    });
+}
+
+function filterStatus(btn, status) {
+    currentFilter = status;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filterTable();
+}
+</script>
+</body>
+</html>
