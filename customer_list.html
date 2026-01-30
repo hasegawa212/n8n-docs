@@ -1,0 +1,5049 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>顧客管理 - 買い増しリスト</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #1a1a2e;
+    }
+    .subtitle {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    .stats {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      min-width: 120px;
+      text-align: center;
+    }
+    .stat-card .number {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .stat-card .label {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+    .stat-card.total .number { color: #1a1a2e; }
+    .stat-card.kessai .number { color: #10b981; }
+    .stat-card.hiketsu .number { color: #ef4444; }
+    .stat-card.uchikiri .number { color: #f59e0b; }
+    .stat-card.shinkou .number { color: #3b82f6; }
+    .stat-card.none .number { color: #9ca3af; }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box:focus {
+      border-color: #3b82f6;
+    }
+    .filter-btn {
+      padding: 8px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .filter-btn:hover {
+      border-color: #3b82f6;
+      color: #3b82f6;
+    }
+    .filter-btn.active {
+      background: #3b82f6;
+      color: #fff;
+      border-color: #3b82f6;
+    }
+
+    .table-wrapper {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead {
+      background: #1a1a2e;
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    th {
+      padding: 12px 10px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+    td {
+      padding: 10px;
+      border-bottom: 1px solid #f0f0f0;
+      vertical-align: top;
+    }
+    tr:hover {
+      background: #f8fafc;
+    }
+    .row-num {
+      color: #9ca3af;
+      font-size: 11px;
+      text-align: center;
+      width: 40px;
+    }
+    .customer-name {
+      font-weight: 600;
+      white-space: nowrap;
+      color: #1a1a2e;
+    }
+    .bikou {
+      font-size: 12px;
+      color: #666;
+      max-width: 200px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .status-kessai {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .status-hiketsu {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .status-uchikiri {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status-shinkou {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .count-display {
+      font-size: 13px;
+      color: #888;
+      padding: 8px 0;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 10px; }
+      .stats { gap: 8px; }
+      .stat-card { padding: 12px 16px; min-width: 90px; }
+      .stat-card .number { font-size: 22px; }
+      table { font-size: 12px; }
+      th, td { padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>顧客管理 - 買い増しリスト</h1>
+    <p class="subtitle">最終更新: 2026年1月30日</p>
+
+    <div class="stats">
+      <div class="stat-card total">
+        <div class="number">339</div>
+        <div class="label">総顧客数</div>
+      </div>
+      <div class="stat-card kessai">
+        <div class="number">161</div>
+        <div class="label">決済</div>
+      </div>
+      <div class="stat-card hiketsu">
+        <div class="number">19</div>
+        <div class="label">否決</div>
+      </div>
+      <div class="stat-card uchikiri">
+        <div class="number">31</div>
+        <div class="label">打ち切り</div>
+      </div>
+      <div class="stat-card shinkou">
+        <div class="number">14</div>
+        <div class="label">進行中</div>
+      </div>
+      <div class="stat-card none">
+        <div class="number">114</div>
+        <div class="label">未設定</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input type="text" class="search-box" id="searchBox" placeholder="顧客名・担当・備考で検索...">
+      <button class="filter-btn active" data-filter="all">全て</button>
+      <button class="filter-btn" data-filter="決済">決済</button>
+      <button class="filter-btn" data-filter="否決">否決</button>
+      <button class="filter-btn" data-filter="打ち切り">打ち切り</button>
+      <button class="filter-btn" data-filter="進行中">進行中</button>
+      <button class="filter-btn" data-filter="none">未設定</button>
+    </div>
+    <div class="count-display" id="countDisplay"></div>
+
+    <div class="table-wrapper">
+      <table id="customerTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>顧客名</th>
+            <th>担当</th>
+            <th>同行</th>
+            <th>預金</th>
+            <th>不動産</th>
+            <th>R6:年収</th>
+            <th>R7:年収</th>
+            <th>私募債</th>
+            <th>楽天生命</th>
+            <th>楽天モバイル</th>
+            <th>備考</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td class="row-num">1</td>
+          <td class="customer-name">鈴木 岳仁様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">2</td>
+          <td class="customer-name">堺 恭平様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">3</td>
+          <td class="customer-name">小松 光志様</td>
+          <td>佐藤(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">4</td>
+          <td class="customer-name">渡邊 伸光様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">5</td>
+          <td class="customer-name">佐藤 駿様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">6</td>
+          <td class="customer-name">坂本 優貴様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">浄水器切り替え</td>
+        </tr>
+        <tr>
+          <td class="row-num">7</td>
+          <td class="customer-name">工藤 健流様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">8</td>
+          <td class="customer-name">塩川　涼也様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">9</td>
+          <td class="customer-name">三浦様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">10</td>
+          <td class="customer-name">轟 明洋様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">11</td>
+          <td class="customer-name">斉藤 大介様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">12</td>
+          <td class="customer-name">及川 龍也様</td>
+          <td>佐藤れ(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">13</td>
+          <td class="customer-name">遠藤 大輔様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">14</td>
+          <td class="customer-name">暮松 利輝様</td>
+          <td>佐藤れ（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">15</td>
+          <td class="customer-name">西岡 直樹様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">16</td>
+          <td class="customer-name">渡辺 誠様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">17</td>
+          <td class="customer-name">三好 研司様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">18</td>
+          <td class="customer-name">狩野 樹様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">19</td>
+          <td class="customer-name">久野 元聖様</td>
+          <td>佐藤れ(退職)</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">20</td>
+          <td class="customer-name">田中 琢巳様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">21</td>
+          <td class="customer-name">三塚 章様</td>
+          <td>佐藤れ(退職)</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">22</td>
+          <td class="customer-name">菅 康平様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">23</td>
+          <td class="customer-name">太田 裕様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">24</td>
+          <td class="customer-name">榊原 鐘太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">25</td>
+          <td class="customer-name">荒川 貴司様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">26</td>
+          <td class="customer-name">相馬 慶樹様</td>
+          <td>武田</td>
+          <td>専務・CEO</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">27</td>
+          <td class="customer-name">大澤 良輔様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">28</td>
+          <td class="customer-name">平山 秀文様</td>
+          <td>三浦</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">29</td>
+          <td class="customer-name">中川 凌輔様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">30</td>
+          <td class="customer-name">布川 大記様</td>
+          <td>CEO</td>
+          <td>CEO・専務</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">31</td>
+          <td class="customer-name">矢野 孝志様</td>
+          <td>三浦</td>
+          <td>専務</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">32</td>
+          <td class="customer-name">中原 章充様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">33</td>
+          <td class="customer-name">久野 正明様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">34</td>
+          <td class="customer-name">安川 翔太様</td>
+          <td>鈴木（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">35</td>
+          <td class="customer-name">阿部 瑛一様</td>
+          <td>武田</td>
+          <td>専務</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">36</td>
+          <td class="customer-name">岩田 眞様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">37</td>
+          <td class="customer-name">橋本 芳範様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">38</td>
+          <td class="customer-name">島根 輝久様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">39</td>
+          <td class="customer-name">森戸 伸昌様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">40</td>
+          <td class="customer-name">新田 哲也様</td>
+          <td>鈴木（退職）</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">41</td>
+          <td class="customer-name">和田 祐介様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">42</td>
+          <td class="customer-name">原田 誠様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">43</td>
+          <td class="customer-name">水口 亮介様</td>
+          <td>武田</td>
+          <td>専務</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">44</td>
+          <td class="customer-name">坂根 穰様</td>
+          <td>武田</td>
+          <td>CEO</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">45</td>
+          <td class="customer-name">小林 知晃様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">46</td>
+          <td class="customer-name">石倭 慎也様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">47</td>
+          <td class="customer-name">森田 覚様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">48</td>
+          <td class="customer-name">尾崎 秋平様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">49</td>
+          <td class="customer-name">菅本 琢也様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">50</td>
+          <td class="customer-name">岩崎 諭様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">51</td>
+          <td class="customer-name">宮城 慶徳様</td>
+          <td>佐藤れ(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">52</td>
+          <td class="customer-name">田川様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">53</td>
+          <td class="customer-name">平井 啓介様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">54</td>
+          <td class="customer-name">後藤 英貴様</td>
+          <td>三浦</td>
+          <td>長谷川CEO</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">55</td>
+          <td class="customer-name">藤田 祥平様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">56</td>
+          <td class="customer-name">首藤 大輔様</td>
+          <td>佐藤れ(退職）</td>
+          <td>武田・専務</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">57</td>
+          <td class="customer-name">伏見 直樹様</td>
+          <td>三浦</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">58</td>
+          <td class="customer-name">清水 貴博様</td>
+          <td>佐藤れ(退職）</td>
+          <td>専務</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">59</td>
+          <td class="customer-name">大賀 泰人様</td>
+          <td>鈴木(退職)</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">60</td>
+          <td class="customer-name">原田 あづま様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">61</td>
+          <td class="customer-name">村田 光匡様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">62</td>
+          <td class="customer-name">大地 汰一様</td>
+          <td>長谷川徹</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">63</td>
+          <td class="customer-name">金井 怜志様</td>
+          <td>三浦</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">浄水器</td>
+        </tr>
+        <tr>
+          <td class="row-num">64</td>
+          <td class="customer-name">青木 直弥様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">65</td>
+          <td class="customer-name">三浦 史都様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">追加→私募債、浄水器、オンライン商材</td>
+        </tr>
+        <tr>
+          <td class="row-num">66</td>
+          <td class="customer-name">秋吉 凜太朗様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">67</td>
+          <td class="customer-name">米川 和磨様</td>
+          <td>佐藤（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">68</td>
+          <td class="customer-name">羽石 宏太様</td>
+          <td>佐藤（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">69</td>
+          <td class="customer-name">中川 貴博様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済後お父様介入</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">70</td>
+          <td class="customer-name">猪狩 和也様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">71</td>
+          <td class="customer-name">林 拓真様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">浄水器切り替え</td>
+        </tr>
+        <tr>
+          <td class="row-num">72</td>
+          <td class="customer-name">小森 千昌様</td>
+          <td>青木</td>
+          <td>武田・CEO</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">73</td>
+          <td class="customer-name">二階堂 裕樹様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">石井専務</td>
+        </tr>
+        <tr>
+          <td class="row-num">74</td>
+          <td class="customer-name">荒居 佑輔様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">75</td>
+          <td class="customer-name">池田 和樹様</td>
+          <td>佐藤れ（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">76</td>
+          <td class="customer-name">田代 貴規様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">77</td>
+          <td class="customer-name">北原 理様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">78</td>
+          <td class="customer-name">高瀬 一真様</td>
+          <td>鈴木（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済だが×</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">79</td>
+          <td class="customer-name">大細田 伊吹様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">80</td>
+          <td class="customer-name">西村 大輔様</td>
+          <td>佐藤（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">81</td>
+          <td class="customer-name">中村 淑久様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">82</td>
+          <td class="customer-name">宮田 脩平様</td>
+          <td>佐藤れ（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">83</td>
+          <td class="customer-name">大谷 直樹様</td>
+          <td>鈴木(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">84</td>
+          <td class="customer-name">伊藤 正法様</td>
+          <td>三浦</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">85</td>
+          <td class="customer-name">石井 浩治様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">86</td>
+          <td class="customer-name">石井 宗様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">87</td>
+          <td class="customer-name">大武 史弥様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">88</td>
+          <td class="customer-name">中井様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">89</td>
+          <td class="customer-name">弓野 直樹様</td>
+          <td>上田</td>
+          <td>鈴木(退職者)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">90</td>
+          <td class="customer-name">荒井 遼太様</td>
+          <td>鈴木（退職者)</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">91</td>
+          <td class="customer-name">高橋 聖昌様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済だが×</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">92</td>
+          <td class="customer-name">藤野 和喜様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">93</td>
+          <td class="customer-name">小瀧 拓海様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">94</td>
+          <td class="customer-name">片倉 伸様</td>
+          <td>三浦</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">95</td>
+          <td class="customer-name">関口 賢太様</td>
+          <td>三浦</td>
+          <td>鈴木</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">96</td>
+          <td class="customer-name">酒井 耕平様</td>
+          <td>佐藤(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">内容証明入って打ち切り</td>
+        </tr>
+        <tr>
+          <td class="row-num">97</td>
+          <td class="customer-name">伊田 航様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">浄水器販売</td>
+        </tr>
+        <tr>
+          <td class="row-num">98</td>
+          <td class="customer-name">阿部 進様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">99</td>
+          <td class="customer-name">梶山 知孝様</td>
+          <td>坂本</td>
+          <td>武田・専務</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">リライズとバッティング</td>
+        </tr>
+        <tr>
+          <td class="row-num">100</td>
+          <td class="customer-name">川口 竜平様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">101</td>
+          <td class="customer-name">藤田 佑一様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">102</td>
+          <td class="customer-name">日ノ澤 祥悟様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">103</td>
+          <td class="customer-name">小松 龍生様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td>93万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">104</td>
+          <td class="customer-name">池田 裕也様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">105</td>
+          <td class="customer-name">青木 直冬様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">106</td>
+          <td class="customer-name">吉村 翔平様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">107</td>
+          <td class="customer-name">川崎 翔様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">108</td>
+          <td class="customer-name">矢吹 時禎様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">追加→オンライン商材</td>
+        </tr>
+        <tr>
+          <td class="row-num">109</td>
+          <td class="customer-name">高橋 英史様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">110</td>
+          <td class="customer-name">平野 克彦様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">111</td>
+          <td class="customer-name">池田 慧様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>加入済み</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">112</td>
+          <td class="customer-name">香坂 明様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">113</td>
+          <td class="customer-name">佐藤 富男様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">114</td>
+          <td class="customer-name">宮本 敬志様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">115</td>
+          <td class="customer-name">佐々木 拓洋様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">116</td>
+          <td class="customer-name">江口 雄登様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">117</td>
+          <td class="customer-name">野中 俊之介様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">118</td>
+          <td class="customer-name">河田 優弥様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">119</td>
+          <td class="customer-name">伊澤 康平様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">120</td>
+          <td class="customer-name">木村 直矢様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">121</td>
+          <td class="customer-name">関川 貴大様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">122</td>
+          <td class="customer-name">山中 貴大様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">123</td>
+          <td class="customer-name">中込 慧様</td>
+          <td>鈴木（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">124</td>
+          <td class="customer-name">武井 涼様</td>
+          <td>鈴木</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">125</td>
+          <td class="customer-name">大原 和剛様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">126</td>
+          <td class="customer-name">毛利 真之様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">127</td>
+          <td class="customer-name">三木 直樹様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">128</td>
+          <td class="customer-name">梅津 聖也様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">129</td>
+          <td class="customer-name">清水 寛朗様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">130</td>
+          <td class="customer-name">田羅間 大貴様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">131</td>
+          <td class="customer-name">夏目 裕貴様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">132</td>
+          <td class="customer-name">小林 誠様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">133</td>
+          <td class="customer-name">帯刀 洋太様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td>552万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">134</td>
+          <td class="customer-name">橋本 大地様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">135</td>
+          <td class="customer-name">赤堀 智也様</td>
+          <td>菊池</td>
+          <td>鈴木・武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">136</td>
+          <td class="customer-name">徳能 敏彰様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td>450万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">137</td>
+          <td class="customer-name">小川 賢二様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">138</td>
+          <td class="customer-name">戸部 雄太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">139</td>
+          <td class="customer-name">植松 尚紀様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">140</td>
+          <td class="customer-name">青木 宗寿様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td>520万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">141</td>
+          <td class="customer-name">大浦 宏斗様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">142</td>
+          <td class="customer-name">前川 浩之様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">143</td>
+          <td class="customer-name">橋本 貴史様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">144</td>
+          <td class="customer-name">十倉 直希様</td>
+          <td>鈴木（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td></td>
+          <td></td>
+          <td class="bikou">2024/12/24 500万預かり　更新</td>
+        </tr>
+        <tr>
+          <td class="row-num">145</td>
+          <td class="customer-name">橋本 浩利様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">146</td>
+          <td class="customer-name">青木 優太様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">147</td>
+          <td class="customer-name">杉山 旭様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">148</td>
+          <td class="customer-name">佐々木 拓斗様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済だが×</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">149</td>
+          <td class="customer-name">佐藤 香介様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">150</td>
+          <td class="customer-name">藤木 生聖様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td>568万円</td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">151</td>
+          <td class="customer-name">柿本 武蔵様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">152</td>
+          <td class="customer-name">金丸 真也様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">153</td>
+          <td class="customer-name">小川 克弥様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">154</td>
+          <td class="customer-name">滝川 昇平様</td>
+          <td>尾崎（退職）</td>
+          <td>鈴木（退職）</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">155</td>
+          <td class="customer-name">丸 純貴様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">156</td>
+          <td class="customer-name">土橋 勇貴様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">157</td>
+          <td class="customer-name">山田 裕貴様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">158</td>
+          <td class="customer-name">宮川 留徳様</td>
+          <td>尾崎（退職）</td>
+          <td>佐藤れ・武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">159</td>
+          <td class="customer-name">松田 慎也様</td>
+          <td>上田</td>
+          <td>上田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">160</td>
+          <td class="customer-name">冨木 徹様</td>
+          <td>尾崎</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">161</td>
+          <td class="customer-name">小原 一樹様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">162</td>
+          <td class="customer-name">鈴木 瑛信様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">163</td>
+          <td class="customer-name">鷲見 侑一郎様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">164</td>
+          <td class="customer-name">古屋 慎吾様</td>
+          <td>菊池</td>
+          <td>鈴木(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">165</td>
+          <td class="customer-name">神谷 直樹様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">166</td>
+          <td class="customer-name">土田 真之介様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td>200万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">167</td>
+          <td class="customer-name">鈴木 將樹様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">168</td>
+          <td class="customer-name">川村 有輝様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">追加→浄水器、私募債、オンライン商材</td>
+        </tr>
+        <tr>
+          <td class="row-num">169</td>
+          <td class="customer-name">堀越 涼太様</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">170</td>
+          <td class="customer-name">杉浦 雄太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">171</td>
+          <td class="customer-name">岸本 楓莉様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">172</td>
+          <td class="customer-name">布川 輝峰様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">173</td>
+          <td class="customer-name">毛馬 敏様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">追加→太陽光</td>
+        </tr>
+        <tr>
+          <td class="row-num">174</td>
+          <td class="customer-name">遠藤 宏大様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">175</td>
+          <td class="customer-name">風間 健二様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">176</td>
+          <td class="customer-name">室谷 祥生様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">177</td>
+          <td class="customer-name">川名 翔也様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">178</td>
+          <td class="customer-name">片桐 翔太様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">179</td>
+          <td class="customer-name">杉山 拓也様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">180</td>
+          <td class="customer-name">大塚 友裕様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">181</td>
+          <td class="customer-name">臼井 勇貴様</td>
+          <td>上田</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">182</td>
+          <td class="customer-name">古庄 永遠様</td>
+          <td>藪</td>
+          <td>鈴木</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">183</td>
+          <td class="customer-name">鷲尾 旺保様</td>
+          <td>鈴木</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">184</td>
+          <td class="customer-name">稲光 玄様</td>
+          <td>上田</td>
+          <td>上田</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou">太陽光提案済み</td>
+        </tr>
+        <tr>
+          <td class="row-num">185</td>
+          <td class="customer-name">杉浦 悠様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">186</td>
+          <td class="customer-name">舛元 宗一郎様</td>
+          <td>上田</td>
+          <td>上田</td>
+          <td>50万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">187</td>
+          <td class="customer-name">松本 健太様</td>
+          <td>柏尾（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">188</td>
+          <td class="customer-name">萩野 輝樹様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">189</td>
+          <td class="customer-name">石田 翔悟様</td>
+          <td>尾崎</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">190</td>
+          <td class="customer-name">勝田 直興様</td>
+          <td>尾崎</td>
+          <td>鈴木</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">191</td>
+          <td class="customer-name">宮内 大輔様</td>
+          <td>尾崎</td>
+          <td>鈴木</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">192</td>
+          <td class="customer-name">安泉 ケヴィンマイケルジュニア様</td>
+          <td>鈴木（退職）</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">193</td>
+          <td class="customer-name">堀江 萌子様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">194</td>
+          <td class="customer-name">増子 颯太様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">195</td>
+          <td class="customer-name">永田 玄清様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">196</td>
+          <td class="customer-name">長島 翔太様</td>
+          <td>小林</td>
+          <td>武田</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">197</td>
+          <td class="customer-name">久世 竜様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">198</td>
+          <td class="customer-name">山川 将範様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">199</td>
+          <td class="customer-name">勘川 凌汰様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">200</td>
+          <td class="customer-name">小松 千鶴様</td>
+          <td>小林</td>
+          <td>武田</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">201</td>
+          <td class="customer-name">森本 奏音様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">202</td>
+          <td class="customer-name">森戸 健太様</td>
+          <td>菊池</td>
+          <td>佐藤(退職)</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">203</td>
+          <td class="customer-name">宮田 健登様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">204</td>
+          <td class="customer-name">鈴木 龍也様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">205</td>
+          <td class="customer-name">根本 隆弘様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">206</td>
+          <td class="customer-name">小笠原 星様</td>
+          <td>小林</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">207</td>
+          <td class="customer-name">山際 大雅様</td>
+          <td>尾崎（退職）</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou">断り</td>
+        </tr>
+        <tr>
+          <td class="row-num">208</td>
+          <td class="customer-name">松本 冬尉様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">209</td>
+          <td class="customer-name">友利 政士様</td>
+          <td>上田</td>
+          <td>佐藤(退職者)</td>
+          <td>0円</td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>加入済み</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">210</td>
+          <td class="customer-name">今井 宏太郎様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">211</td>
+          <td class="customer-name">小舛 幸一郎様</td>
+          <td>上田</td>
+          <td>佐藤(退職者)</td>
+          <td>0円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">212</td>
+          <td class="customer-name">松口 孝様</td>
+          <td>上田</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">213</td>
+          <td class="customer-name">山野内 優志様</td>
+          <td>小林</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">214</td>
+          <td class="customer-name">武井 諒様</td>
+          <td>鈴木</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">215</td>
+          <td class="customer-name">渡辺 敦哉様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">216</td>
+          <td class="customer-name">坂上 宗希様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">217</td>
+          <td class="customer-name">阿部 高也様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">218</td>
+          <td class="customer-name">安藤 奨杜様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">219</td>
+          <td class="customer-name">宮崎 真樹様</td>
+          <td>上田</td>
+          <td>佐藤</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">220</td>
+          <td class="customer-name">高橋 信幸様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">221</td>
+          <td class="customer-name">蓑内 裕様</td>
+          <td>尾崎</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">222</td>
+          <td class="customer-name">川口 友希様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">223</td>
+          <td class="customer-name">八木原 巧真様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">224</td>
+          <td class="customer-name">橋本 芳恵様</td>
+          <td>尾崎(退職)</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">225</td>
+          <td class="customer-name">清水 大智様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">226</td>
+          <td class="customer-name">松土 尚行様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">227</td>
+          <td class="customer-name">高橋 勇気様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">228</td>
+          <td class="customer-name">今飯田 祥様</td>
+          <td>坂本</td>
+          <td>三浦・武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">229</td>
+          <td class="customer-name">川島 岳己様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">230</td>
+          <td class="customer-name">生田目 真也様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">231</td>
+          <td class="customer-name">西口 佳佑様</td>
+          <td>柏尾</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">232</td>
+          <td class="customer-name">中 雅史様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">233</td>
+          <td class="customer-name">長田 裕人様</td>
+          <td>尾崎（退職）</td>
+          <td>小林</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">234</td>
+          <td class="customer-name">木村 瞬様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">235</td>
+          <td class="customer-name">川崎 都史様</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou">オンライン商材切り替え</td>
+        </tr>
+        <tr>
+          <td class="row-num">236</td>
+          <td class="customer-name">神山 翔太朗様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">237</td>
+          <td class="customer-name">佐藤 晃希様</td>
+          <td>柏尾</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">238</td>
+          <td class="customer-name">佐々木 貴紀様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">239</td>
+          <td class="customer-name">忍田 孝博様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">240</td>
+          <td class="customer-name">堤井 雄太様</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">241</td>
+          <td class="customer-name">炭竈 健太郎様</td>
+          <td>酒井</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">242</td>
+          <td class="customer-name">永井 航平様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">243</td>
+          <td class="customer-name">徳島 拓海様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">244</td>
+          <td class="customer-name">瀧田 柾様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">245</td>
+          <td class="customer-name">尾辻 心一様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">246</td>
+          <td class="customer-name">白石 健裕様</td>
+          <td>上田</td>
+          <td>上田</td>
+          <td>0円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">247</td>
+          <td class="customer-name">鴨井 碧希様</td>
+          <td>尾崎（退職）</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">248</td>
+          <td class="customer-name">青木 響也様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">249</td>
+          <td class="customer-name">淵上 洋幸様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">250</td>
+          <td class="customer-name">宇野 竜介様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou">2026/1/29 200万〜</td>
+        </tr>
+        <tr>
+          <td class="row-num">251</td>
+          <td class="customer-name">伊藤 甫様</td>
+          <td>小林</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">252</td>
+          <td class="customer-name">河瀬 佑哉様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">253</td>
+          <td class="customer-name">城 大吾様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td>50万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">254</td>
+          <td class="customer-name">芝本 真吾様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">255</td>
+          <td class="customer-name">中村 豪留様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">256</td>
+          <td class="customer-name">橋本 温稀様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">257</td>
+          <td class="customer-name">北 昌明様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">258</td>
+          <td class="customer-name">那須 洸太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">259</td>
+          <td class="customer-name">笠井 香織様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">260</td>
+          <td class="customer-name">松岡 龍星様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">261</td>
+          <td class="customer-name">髙橋 希様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">262</td>
+          <td class="customer-name">稗田 博文様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">263</td>
+          <td class="customer-name">渡部 雄大様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">264</td>
+          <td class="customer-name">荒木 実音様</td>
+          <td>上田</td>
+          <td>上田</td>
+          <td>0円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">265</td>
+          <td class="customer-name">渡辺 悠太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">266</td>
+          <td class="customer-name">太田 利希様</td>
+          <td>柏尾</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">267</td>
+          <td class="customer-name">赤澤 俊輔様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">268</td>
+          <td class="customer-name">西村 塁様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">269</td>
+          <td class="customer-name">猿渡 敬太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">270</td>
+          <td class="customer-name">坂部 峻也様</td>
+          <td>佐藤輝(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">271</td>
+          <td class="customer-name">鈴木 瑛亮様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td>20万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">272</td>
+          <td class="customer-name">鈴木 僚太様</td>
+          <td>尾崎(退職)</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">273</td>
+          <td class="customer-name">小澤 承可様</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">274</td>
+          <td class="customer-name">阿部 龍太様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">275</td>
+          <td class="customer-name">浅井 望様</td>
+          <td>尾崎（退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">276</td>
+          <td class="customer-name">吉田 昌平様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">277</td>
+          <td class="customer-name">藤田 雅史様</td>
+          <td>尾崎</td>
+          <td>小林</td>
+          <td>100万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou">2026/1/16 100万円</td>
+        </tr>
+        <tr>
+          <td class="row-num">278</td>
+          <td class="customer-name">山本 清文様</td>
+          <td>専務</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">279</td>
+          <td class="customer-name">笠原 遊太様</td>
+          <td>坂本</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">280</td>
+          <td class="customer-name">田城 弘統様</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">281</td>
+          <td class="customer-name">佐久間 潤様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">282</td>
+          <td class="customer-name">三瓶 真冬様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">283</td>
+          <td class="customer-name">宮下 直人様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">284</td>
+          <td class="customer-name">山田 芳裕様</td>
+          <td>尾崎</td>
+          <td>小林</td>
+          <td>200万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou">2025/9/25 200万円</td>
+        </tr>
+        <tr>
+          <td class="row-num">285</td>
+          <td class="customer-name">山田 凛平様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td>100万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">286</td>
+          <td class="customer-name">北原 拓弥様</td>
+          <td>三浦</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">287</td>
+          <td class="customer-name">中村 亮輔様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">288</td>
+          <td class="customer-name">板敷 磨歩様</td>
+          <td>佐藤(れ)</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">289</td>
+          <td class="customer-name">市来 伶太様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">290</td>
+          <td class="customer-name">平松 雅弘様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">291</td>
+          <td class="customer-name">稲葉 優実様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">292</td>
+          <td class="customer-name">冨地 将也様</td>
+          <td>尾崎</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">293</td>
+          <td class="customer-name">清水 智様</td>
+          <td>犬塚</td>
+          <td>佐藤</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">294</td>
+          <td class="customer-name">和久田 颯太様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">295</td>
+          <td class="customer-name">田中 彰悟様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">296</td>
+          <td class="customer-name">高野橋 拓巳様</td>
+          <td>酒井</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">297</td>
+          <td class="customer-name">西村 翔様</td>
+          <td>三浦</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">298</td>
+          <td class="customer-name">朽﨑 昭様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">299</td>
+          <td class="customer-name">綱川 大吾様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">300</td>
+          <td class="customer-name">橋本 諒多様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">301</td>
+          <td class="customer-name">井上 凛様</td>
+          <td>尾崎(退職）</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">302</td>
+          <td class="customer-name">水落 悠介様</td>
+          <td>佐藤れ(退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">303</td>
+          <td class="customer-name">平原 龍二様</td>
+          <td>菊池</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">304</td>
+          <td class="customer-name">笹尾 貴務様</td>
+          <td>上田</td>
+          <td>上田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">305</td>
+          <td class="customer-name">本田 亘様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">306</td>
+          <td class="customer-name">浅野 正行様</td>
+          <td>犬塚</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">307</td>
+          <td class="customer-name">大和田 敬太様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">308</td>
+          <td class="customer-name">池田 正志様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">309</td>
+          <td class="customer-name">黒澤 直仁様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">310</td>
+          <td class="customer-name">髙橋 駿平様</td>
+          <td>坂本</td>
+          <td>上田</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">311</td>
+          <td class="customer-name">鈴木 英信様</td>
+          <td>佐藤れ（退職）</td>
+          <td>鈴木(退職）・武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">312</td>
+          <td class="customer-name">田中 啓登様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">313</td>
+          <td class="customer-name">長谷川 一鷹様</td>
+          <td>酒井</td>
+          <td>上田</td>
+          <td>10万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td>未加入</td>
+          <td>未加入</td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">314</td>
+          <td class="customer-name">大西 翼様</td>
+          <td>柏尾（退職）</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">315</td>
+          <td class="customer-name">吉本 恭平様</td>
+          <td>尾崎</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">316</td>
+          <td class="customer-name">福本 勘太様</td>
+          <td>小林</td>
+          <td>武田CMO</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">317</td>
+          <td class="customer-name">髙橋 昌太様</td>
+          <td>菊池</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">318</td>
+          <td class="customer-name">佐藤 香介様</td>
+          <td>坂本</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">319</td>
+          <td class="customer-name">大澤 翔太様</td>
+          <td>菊池</td>
+          <td>武田・専務</td>
+          <td>582万円</td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">320</td>
+          <td class="customer-name">大崎 秀弥様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">321</td>
+          <td class="customer-name">疋田 裕也様</td>
+          <td>柏尾</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">322</td>
+          <td class="customer-name">松下 将様</td>
+          <td>太田</td>
+          <td>小林</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">323</td>
+          <td class="customer-name">佐竹 俊吾様</td>
+          <td>坂本・三浦</td>
+          <td>武田・専務・CEO</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">324</td>
+          <td class="customer-name">米山 和江様</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-hiketsu">否決</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">325</td>
+          <td class="customer-name">野口 真聖様</td>
+          <td>平野</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">326</td>
+          <td class="customer-name">井上 央山様</td>
+          <td>坂本</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">327</td>
+          <td class="customer-name">田中 慎一様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">328</td>
+          <td class="customer-name">黒岩 峻一様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">329</td>
+          <td class="customer-name">塚本達也様</td>
+          <td>酒井</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">330</td>
+          <td class="customer-name">髙橋拓也様</td>
+          <td>酒井</td>
+          <td>武田</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">331</td>
+          <td class="customer-name">菊池嘉彦様</td>
+          <td>犬塚</td>
+          <td>上田　三浦</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">332</td>
+          <td class="customer-name">染谷龍吾様</td>
+          <td>菊池</td>
+          <td>武田・専務</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">333</td>
+          <td class="customer-name">中村博様</td>
+          <td>藪</td>
+          <td>小林</td>
+          <td>0万円</td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">334</td>
+          <td class="customer-name">杉浦友哉様</td>
+          <td>犬塚</td>
+          <td>上田</td>
+          <td>762万円</td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td>契約済み</td>
+          <td>未加入</td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">335</td>
+          <td class="customer-name">佐川大介様</td>
+          <td>酒井</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">336</td>
+          <td class="customer-name">市毛皓大様</td>
+          <td>菊池</td>
+          <td>武田</td>
+          <td></td>
+          <td><span class="status-badge status-kessai">決済</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">337</td>
+          <td class="customer-name">瀬ノ上昌平様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">338</td>
+          <td class="customer-name">小澤泰士様</td>
+          <td>犬塚</td>
+          <td>三浦</td>
+          <td></td>
+          <td><span class="status-badge status-uchikiri">打ち切り</span></td>
+          <td></td>
+          <td></td>
+          <td>未提案</td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        <tr>
+          <td class="row-num">339</td>
+          <td class="customer-name">太田利希様</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td><span class="status-badge status-shinkou">進行中</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="bikou"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const searchBox = document.getElementById('searchBox');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const rows = document.querySelectorAll('#customerTable tbody tr');
+    const countDisplay = document.getElementById('countDisplay');
+    let currentFilter = 'all';
+
+    function updateDisplay() {
+      const query = searchBox.value.toLowerCase();
+      let visible = 0;
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        const statusCell = row.cells[5]?.textContent.trim() || '';
+        let matchFilter = true;
+        if (currentFilter === 'none') {
+          matchFilter = statusCell === '';
+        } else if (currentFilter !== 'all') {
+          matchFilter = statusCell.includes(currentFilter);
+        }
+        const matchSearch = !query || text.includes(query);
+        if (matchFilter && matchSearch) {
+          row.style.display = '';
+          visible++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+      countDisplay.textContent = visible + ' 件表示中 / ' + rows.length + ' 件';
+    }
+
+    searchBox.addEventListener('input', updateDisplay);
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        updateDisplay();
+      });
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
