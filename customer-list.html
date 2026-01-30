@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>買い増しリスト</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; background: #f5f5f5; padding: 20px; }
+  h1 { text-align: center; margin-bottom: 20px; color: #1a1a2e; }
+  .stats { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+  .stat-card { background: #fff; border-radius: 8px; padding: 12px 24px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+  .stat-card .num { font-size: 24px; font-weight: bold; color: #16213e; }
+  .stat-card .label { font-size: 12px; color: #666; }
+  .table-wrapper { overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  table { border-collapse: collapse; width: 100%; min-width: 1200px; font-size: 13px; }
+  th { background: #16213e; color: #fff; padding: 10px 8px; position: sticky; top: 0; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+  tr:hover { background: #f0f4ff; }
+  tr:nth-child(even) { background: #fafafa; }
+  tr:nth-child(even):hover { background: #f0f4ff; }
+  .status-決済 { color: #27ae60; font-weight: bold; }
+  .status-否決 { color: #e74c3c; font-weight: bold; }
+  .status-打ち切り { color: #e67e22; font-weight: bold; }
+  .status-進行中 { color: #2980b9; font-weight: bold; }
+  .status-決済だが× { color: #f39c12; font-weight: bold; }
+  .note { color: #7f8c8d; font-size: 12px; }
+  .customer-name { font-weight: bold; white-space: nowrap; }
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .filter-bar select, .filter-bar input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+  .filter-bar input { width: 240px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+  .badge-green { background: #d4edda; color: #155724; }
+  .badge-red { background: #f8d7da; color: #721c24; }
+  .badge-orange { background: #fff3cd; color: #856404; }
+  .badge-blue { background: #cce5ff; color: #004085; }
+  .badge-gray { background: #e2e3e5; color: #383d41; }
+  @media (max-width: 768px) { body { padding: 8px; } table { font-size: 11px; } }
+</style>
+</head>
+<body>
+<h1>📋 買い増しリスト</h1>
+
+<div class="filter-bar">
+  <input type="text" id="search" placeholder="🔍 顧客名で検索..." oninput="filterTable()">
+  <select id="statusFilter" onchange="filterTable()">
+    <option value="">全ステータス</option>
+    <option value="決済">決済</option>
+    <option value="否決">否決</option>
+    <option value="打ち切り">打ち切り</option>
+    <option value="進行中">進行中</option>
+  </select>
+  <select id="tantoFilter" onchange="filterTable()">
+    <option value="">全担当</option>
+    <option value="武田">武田</option>
+    <option value="菊池">菊池</option>
+    <option value="三浦">三浦</option>
+    <option value="上田">上田</option>
+    <option value="坂本">坂本</option>
+    <option value="犬塚">犬塚</option>
+    <option value="小林">小林</option>
+    <option value="藪">藪</option>
+    <option value="酒井">酒井</option>
+    <option value="尾崎">尾崎</option>
+    <option value="太田">太田</option>
+    <option value="平野">平野</option>
+    <option value="青木">青木</option>
+  </select>
+</div>
+
+<div id="stats" class="stats"></div>
+
+<div class="table-wrapper">
+<table id="customerTable">
+<thead>
+<tr>
+  <th>#</th>
+  <th>顧客名</th>
+  <th>担当</th>
+  <th>同行</th>
+  <th>預金</th>
+  <th>不動産</th>
+  <th>R6:年収</th>
+  <th>R7:年収</th>
+  <th>私募債</th>
+  <th>楽天生命</th>
+  <th>楽天モバイル</th>
+  <th>備考</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>1</td><td class="customer-name">鈴木 岳仁様</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td class="customer-name">堺 恭平様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td class="customer-name">小松 光志様</td><td>佐藤(退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td class="customer-name">渡邊 伸光様</td><td>鈴木(退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td class="customer-name">佐藤 駿様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>6</td><td class="customer-name">坂本 優貴様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">浄水器切り替え</td></tr>
+<tr><td>7</td><td class="customer-name">工藤 健流様</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>8</td><td class="customer-name">塩川 涼也様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>9</td><td class="customer-name">轟 明洋様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>10</td><td class="customer-name">斉藤 大介様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>11</td><td class="customer-name">及川 龍也様</td><td>佐藤れ(退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>12</td><td class="customer-name">遠藤 大輔様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>13</td><td class="customer-name">暮松 利輝様</td><td>佐藤れ（退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>14</td><td class="customer-name">西岡 直樹様</td><td>鈴木(退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>15</td><td class="customer-name">渡辺 誠様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>16</td><td class="customer-name">三好 研司様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>17</td><td class="customer-name">狩野 樹様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>18</td><td class="customer-name">久野 元聖様</td><td>佐藤れ(退職)</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>19</td><td class="customer-name">田中 琢巳様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>20</td><td class="customer-name">三塚 章様</td><td>佐藤れ(退職)</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>21</td><td class="customer-name">菅 康平様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>22</td><td class="customer-name">太田 裕様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>23</td><td class="customer-name">榊原 鐘太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>24</td><td class="customer-name">荒川 貴司様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>25</td><td class="customer-name">相馬 慶樹様</td><td>武田</td><td>専務・CEO</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>26</td><td class="customer-name">大澤 良輔様</td><td>鈴木(退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>27</td><td class="customer-name">平山 秀文様</td><td>三浦</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>28</td><td class="customer-name">中川 凌輔様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>29</td><td class="customer-name">布川 大記様</td><td>CEO</td><td>CEO・専務</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>30</td><td class="customer-name">矢野 孝志様</td><td>三浦</td><td>専務</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>31</td><td class="customer-name">中原 章充様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>32</td><td class="customer-name">久野 正明様</td><td>鈴木(退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>33</td><td class="customer-name">安川 翔太様</td><td>鈴木（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>34</td><td class="customer-name">阿部 瑛一様</td><td>武田</td><td>専務</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>35</td><td class="customer-name">岩田 眞様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>36</td><td class="customer-name">橋本 芳範様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>37</td><td class="customer-name">島根 輝久様</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>38</td><td class="customer-name">森戸 伸昌様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>39</td><td class="customer-name">新田 哲也様</td><td>鈴木（退職）</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>40</td><td class="customer-name">和田 祐介様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>41</td><td class="customer-name">原田 誠様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>42</td><td class="customer-name">水口 亮介様</td><td>武田</td><td>専務</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>43</td><td class="customer-name">坂根 穰様</td><td>武田</td><td>CEO</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>44</td><td class="customer-name">小林 知晃様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>45</td><td class="customer-name">石倭 慎也様</td><td>鈴木(退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>46</td><td class="customer-name">森田 覚様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>47</td><td class="customer-name">尾崎 秋平様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>48</td><td class="customer-name">菅本 琢也様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>49</td><td class="customer-name">岩崎 諭様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>50</td><td class="customer-name">宮城 慶徳様</td><td>佐藤れ(退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>51</td><td class="customer-name">田川様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>52</td><td class="customer-name">平井 啓介様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>53</td><td class="customer-name">後藤 英貴様</td><td>三浦</td><td>長谷川CEO</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td></td><td></td><td></td></tr>
+<tr><td>54</td><td class="customer-name">藤田 祥平様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>55</td><td class="customer-name">首藤 大輔様</td><td>佐藤れ(退職）</td><td>武田・専務</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>56</td><td class="customer-name">伏見 直樹様</td><td>三浦</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>57</td><td class="customer-name">清水 貴博様</td><td>佐藤れ(退職）</td><td>専務</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>58</td><td class="customer-name">大賀 泰人様</td><td>鈴木(退職)</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>59</td><td class="customer-name">原田 あづま様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>60</td><td class="customer-name">村田 光匡様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>61</td><td class="customer-name">大地 汰一様</td><td>長谷川徹</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>62</td><td class="customer-name">金井 怜志様</td><td>三浦</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">浄水器</td></tr>
+<tr><td>63</td><td class="customer-name">青木 直弥様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>64</td><td class="customer-name">三浦 史都様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">追加→私募債、浄水器、オンライン商材</td></tr>
+<tr><td>65</td><td class="customer-name">秋吉 凜太朗様</td><td>鈴木(退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>66</td><td class="customer-name">米川 和磨様</td><td>佐藤（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>67</td><td class="customer-name">羽石 宏太様</td><td>佐藤（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>68</td><td class="customer-name">中川 貴博様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">決済後お父様介入</td></tr>
+<tr><td>69</td><td class="customer-name">猪狩 和也様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>70</td><td class="customer-name">林 拓真様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">浄水器切り替え</td></tr>
+<tr><td>71</td><td class="customer-name">小森 千昌様</td><td>青木</td><td>武田・CEO</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>72</td><td class="customer-name">二階堂 裕樹様</td><td>三浦</td><td>石井専務</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>73</td><td class="customer-name">荒居 佑輔様</td><td>上田</td><td>武田</td><td>0万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>74</td><td class="customer-name">池田 和樹様</td><td>佐藤れ（退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>75</td><td class="customer-name">田代 貴規様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>76</td><td class="customer-name">北原 理様</td><td>上田</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>77</td><td class="customer-name">高瀬 一真様</td><td>鈴木（退職）</td><td>武田</td><td></td><td><span class="badge badge-orange">決済だが×</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>78</td><td class="customer-name">大細田 伊吹様</td><td>上田</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>79</td><td class="customer-name">西村 大輔様</td><td>佐藤（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>80</td><td class="customer-name">中村 淑久様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>81</td><td class="customer-name">宮田 脩平様</td><td>佐藤れ（退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>82</td><td class="customer-name">大谷 直樹様</td><td>鈴木(退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>83</td><td class="customer-name">伊藤 正法様</td><td>三浦</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>84</td><td class="customer-name">石井 浩治様</td><td>上田</td><td>三浦</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>85</td><td class="customer-name">石井 宗様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>86</td><td class="customer-name">大武 史弥様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>87</td><td class="customer-name">中井様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>88</td><td class="customer-name">弓野 直樹様</td><td>上田</td><td>鈴木(退職者)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>89</td><td class="customer-name">荒井 遼太様</td><td>鈴木（退職者)</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td></td><td></td><td></td></tr>
+<tr><td>90</td><td class="customer-name">高橋 聖昌様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-orange">決済だが×</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>91</td><td class="customer-name">藤野 和喜様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>92</td><td class="customer-name">小瀧 拓海様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>93</td><td class="customer-name">片倉 伸様</td><td>三浦</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>94</td><td class="customer-name">関口 賢太様</td><td>三浦</td><td>鈴木</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>95</td><td class="customer-name">酒井 耕平様</td><td>佐藤(退職）</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">内容証明入って打ち切り</td></tr>
+<tr><td>96</td><td class="customer-name">伊田 航様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">浄水器販売</td></tr>
+<tr><td>97</td><td class="customer-name">阿部 進様</td><td>菊池</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>98</td><td class="customer-name">梶山 知孝様</td><td>坂本</td><td>武田・専務</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">リライズとバッティング</td></tr>
+<tr><td>99</td><td class="customer-name">川口 竜平様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>100</td><td class="customer-name">藤田 佑一様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>101</td><td class="customer-name">日ノ澤 祥悟様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>102</td><td class="customer-name">小松 龍生様</td><td>上田</td><td>武田</td><td>93万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>103</td><td class="customer-name">池田 裕也様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>104</td><td class="customer-name">青木 直冬様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>105</td><td class="customer-name">吉村 翔平様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>106</td><td class="customer-name">川崎 翔様</td><td>上田</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>107</td><td class="customer-name">矢吹 時禎様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">追加→オンライン商材</td></tr>
+<tr><td>108</td><td class="customer-name">高橋 英史様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>109</td><td class="customer-name">平野 克彦様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>110</td><td class="customer-name">池田 慧様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>加入済み</td><td>未加入</td><td></td></tr>
+<tr><td>111</td><td class="customer-name">香坂 明様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>112</td><td class="customer-name">佐藤 富男様</td><td>上田</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>113</td><td class="customer-name">宮本 敬志様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>114</td><td class="customer-name">佐々木 拓洋様</td><td>上田</td><td>三浦</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>115</td><td class="customer-name">江口 雄登様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>116</td><td class="customer-name">野中 俊之介様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>117</td><td class="customer-name">河田 優弥様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>118</td><td class="customer-name">伊澤 康平様</td><td>上田</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>119</td><td class="customer-name">木村 直矢様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>120</td><td class="customer-name">関川 貴大様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>121</td><td class="customer-name">山中 貴大様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>122</td><td class="customer-name">中込 慧様</td><td>鈴木（退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>123</td><td class="customer-name">武井 涼様</td><td>鈴木</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td></td><td></td><td></td></tr>
+<tr><td>124</td><td class="customer-name">大原 和剛様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>125</td><td class="customer-name">毛利 真之様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>126</td><td class="customer-name">三木 直樹様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>127</td><td class="customer-name">梅津 聖也様</td><td>三浦</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>128</td><td class="customer-name">清水 寛朗様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>129</td><td class="customer-name">田羅間 大貴様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>130</td><td class="customer-name">夏目 裕貴様</td><td>武田</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>131</td><td class="customer-name">小林 誠様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>132</td><td class="customer-name">帯刀 洋太様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td>552万円</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>133</td><td class="customer-name">橋本 大地様</td><td>上田</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>134</td><td class="customer-name">赤堀 智也様</td><td>菊池</td><td>鈴木・武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>135</td><td class="customer-name">徳能 敏彰様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td>450万円</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>136</td><td class="customer-name">小川 賢二様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>137</td><td class="customer-name">戸部 雄太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>138</td><td class="customer-name">植松 尚紀様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>139</td><td class="customer-name">青木 宗寿様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td>520万円</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>140</td><td class="customer-name">大浦 宏斗様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>141</td><td class="customer-name">前川 浩之様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>142</td><td class="customer-name">橋本 貴史様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>143</td><td class="customer-name">十倉 直希様</td><td>鈴木（退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td>契約済み</td><td></td><td></td><td class="note">2024/12/24 500万預かり 更新</td></tr>
+<tr><td>144</td><td class="customer-name">橋本 浩利様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>145</td><td class="customer-name">青木 優太様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>146</td><td class="customer-name">杉山 旭様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>147</td><td class="customer-name">佐々木 拓斗様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-orange">決済だが×</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>148</td><td class="customer-name">佐藤 香介様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>149</td><td class="customer-name">藤木 生聖様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-blue">進行中</span></td><td>568万円</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>150</td><td class="customer-name">柿本 武蔵様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>151</td><td class="customer-name">金丸 真也様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>152</td><td class="customer-name">小川 克弥様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>153</td><td class="customer-name">滝川 昇平様</td><td>尾崎（退職）</td><td>鈴木（退職）</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>154</td><td class="customer-name">丸 純貴様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>155</td><td class="customer-name">土橋 勇貴様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>156</td><td class="customer-name">山田 裕貴様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>157</td><td class="customer-name">宮川 留徳様</td><td>尾崎（退職）</td><td>佐藤れ・武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>158</td><td class="customer-name">松田 慎也様</td><td>上田</td><td>上田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>159</td><td class="customer-name">冨木 徹様</td><td>尾崎</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>160</td><td class="customer-name">小原 一樹様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>161</td><td class="customer-name">鈴木 瑛信様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>162</td><td class="customer-name">鷲見 侑一郎様</td><td>犬塚</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>163</td><td class="customer-name">古屋 慎吾様</td><td>菊池</td><td>鈴木(退職)</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>164</td><td class="customer-name">神谷 直樹様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>165</td><td class="customer-name">土田 真之介様</td><td>上田</td><td>三浦</td><td>200万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>166</td><td class="customer-name">鈴木 將樹様</td><td>坂本</td><td>三浦</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>167</td><td class="customer-name">川村 有輝様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">追加→浄水器、私募債、オンライン商材</td></tr>
+<tr><td>168</td><td class="customer-name">堀越 涼太様</td><td>菊池</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>169</td><td class="customer-name">杉浦 雄太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>170</td><td class="customer-name">岸本 楓莉様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>171</td><td class="customer-name">布川 輝峰様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>172</td><td class="customer-name">毛馬 敏様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">追加→太陽光</td></tr>
+<tr><td>173</td><td class="customer-name">遠藤 宏大様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>174</td><td class="customer-name">風間 健二様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>175</td><td class="customer-name">室谷 祥生様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>176</td><td class="customer-name">川名 翔也様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>177</td><td class="customer-name">片桐 翔太様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>178</td><td class="customer-name">杉山 拓也様</td><td>菊池</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>179</td><td class="customer-name">大塚 友裕様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>180</td><td class="customer-name">臼井 勇貴様</td><td>上田</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>181</td><td class="customer-name">古庄 永遠様</td><td>藪</td><td>鈴木</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>182</td><td class="customer-name">鷲尾 旺保様</td><td>鈴木</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>183</td><td class="customer-name">稲光 玄様</td><td>上田</td><td>上田</td><td>0万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td class="note">太陽光提案済み</td></tr>
+<tr><td>184</td><td class="customer-name">杉浦 悠様</td><td>坂本</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>185</td><td class="customer-name">舛元 宗一郎様</td><td>上田</td><td>上田</td><td>50万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>186</td><td class="customer-name">松本 健太様</td><td>柏尾（退職）</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td></td><td></td><td></td></tr>
+<tr><td>187</td><td class="customer-name">萩野 輝樹様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>188</td><td class="customer-name">石田 翔悟様</td><td>尾崎</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>189</td><td class="customer-name">勝田 直興様</td><td>尾崎</td><td>鈴木</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>190</td><td class="customer-name">宮内 大輔様</td><td>尾崎</td><td>鈴木</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>191</td><td class="customer-name">安泉 ケヴィンマイケルジュニア様</td><td>鈴木（退職）</td><td></td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>192</td><td class="customer-name">堀江 萌子様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>193</td><td class="customer-name">増子 颯太様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>194</td><td class="customer-name">永田 玄清様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>195</td><td class="customer-name">長島 翔太様</td><td>小林</td><td>武田</td><td>0万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>196</td><td class="customer-name">久世 竜様</td><td>藪</td><td>小林</td><td>0万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>197</td><td class="customer-name">山川 将範様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>198</td><td class="customer-name">勘川 凌汰様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>199</td><td class="customer-name">小松 千鶴様</td><td>小林</td><td>武田</td><td>0万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>200</td><td class="customer-name">森本 奏音様</td><td>犬塚</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>201</td><td class="customer-name">森戸 健太様</td><td>菊池</td><td>佐藤(退職)</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>202</td><td class="customer-name">宮田 健登様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>203</td><td class="customer-name">鈴木 龍也様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>204</td><td class="customer-name">根本 隆弘様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>205</td><td class="customer-name">小笠原 星様</td><td>小林</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>206</td><td class="customer-name">山際 大雅様</td><td>尾崎（退職）</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">断り 未加入 未加入</td></tr>
+<tr><td>207</td><td class="customer-name">松本 冬尉様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>208</td><td class="customer-name">友利 政士様</td><td>上田</td><td>佐藤(退職者)</td><td>0円</td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td>未提案</td><td>加入済み</td><td>未加入</td><td></td></tr>
+<tr><td>209</td><td class="customer-name">今井 宏太郎様</td><td>坂本</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>210</td><td class="customer-name">小舛 幸一郎様</td><td>上田</td><td>佐藤(退職者)</td><td>0円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>211</td><td class="customer-name">松口 孝様</td><td>上田</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>212</td><td class="customer-name">山野内 優志様</td><td>小林</td><td>武田</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>213</td><td class="customer-name">武井 諒様</td><td>鈴木</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>214</td><td class="customer-name">渡辺 敦哉様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>215</td><td class="customer-name">坂上 宗希様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>216</td><td class="customer-name">阿部 高也様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>217</td><td class="customer-name">安藤 奨杜様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>218</td><td class="customer-name">宮崎 真樹様</td><td>上田</td><td>佐藤</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>219</td><td class="customer-name">高橋 信幸様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>220</td><td class="customer-name">蓑内 裕様</td><td>尾崎</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>221</td><td class="customer-name">川口 友希様</td><td>坂本</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>222</td><td class="customer-name">八木原 巧真様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>223</td><td class="customer-name">橋本 芳恵様</td><td>尾崎(退職)</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>224</td><td class="customer-name">清水 大智様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>225</td><td class="customer-name">松土 尚行様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>226</td><td class="customer-name">高橋 勇気様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>227</td><td class="customer-name">今飯田 祥様</td><td>坂本</td><td>三浦・武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>228</td><td class="customer-name">川島 岳己様</td><td>犬塚</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>229</td><td class="customer-name">生田目 真也様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>230</td><td class="customer-name">西口 佳佑様</td><td>柏尾</td><td>武田</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>231</td><td class="customer-name">中 雅史様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>232</td><td class="customer-name">長田 裕人様</td><td>尾崎（退職）</td><td>小林</td><td>0万円</td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>233</td><td class="customer-name">木村 瞬様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>234</td><td class="customer-name">川崎 都史様</td><td>菊池</td><td></td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td class="note">オンライン商材切り替え</td></tr>
+<tr><td>235</td><td class="customer-name">神山 翔太朗様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>236</td><td class="customer-name">佐藤 晃希様</td><td>柏尾</td><td>武田</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>237</td><td class="customer-name">佐々木 貴紀様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>238</td><td class="customer-name">忍田 孝博様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>239</td><td class="customer-name">堤井 雄太様</td><td>菊池</td><td></td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>240</td><td class="customer-name">炭竈 健太郎様</td><td>酒井</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>241</td><td class="customer-name">永井 航平様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>242</td><td class="customer-name">徳島 拓海様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>243</td><td class="customer-name">瀧田 柾様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>244</td><td class="customer-name">尾辻 心一様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>245</td><td class="customer-name">白石 健裕様</td><td>上田</td><td>上田</td><td>0円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>246</td><td class="customer-name">鴨井 碧希様</td><td>尾崎（退職）</td><td>小林</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>247</td><td class="customer-name">青木 響也様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>248</td><td class="customer-name">淵上 洋幸様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>249</td><td class="customer-name">宇野 竜介様</td><td>藪</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td class="note">2026/1/29 200万〜</td></tr>
+<tr><td>250</td><td class="customer-name">伊藤 甫様</td><td>小林</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>251</td><td class="customer-name">河瀬 佑哉様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>252</td><td class="customer-name">城 大吾様</td><td>藪</td><td>小林</td><td>50万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>253</td><td class="customer-name">芝本 真吾様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>254</td><td class="customer-name">中村 豪留様</td><td>藪</td><td>小林</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>255</td><td class="customer-name">橋本 温稀様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>256</td><td class="customer-name">北 昌明様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>257</td><td class="customer-name">那須 洸太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>258</td><td class="customer-name">笠井 香織様</td><td>武田</td><td></td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>259</td><td class="customer-name">松岡 龍星様</td><td>犬塚</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>260</td><td class="customer-name">髙橋 希様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>261</td><td class="customer-name">稗田 博文様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>262</td><td class="customer-name">渡部 雄大様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>263</td><td class="customer-name">荒木 実音様</td><td>上田</td><td>上田</td><td>0円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>264</td><td class="customer-name">渡辺 悠太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>265</td><td class="customer-name">太田 利希様</td><td>柏尾</td><td>三浦</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>266</td><td class="customer-name">赤澤 俊輔様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>267</td><td class="customer-name">西村 塁様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>268</td><td class="customer-name">猿渡 敬太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>269</td><td class="customer-name">坂部 峻也様</td><td>佐藤輝(退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>270</td><td class="customer-name">鈴木 瑛亮様</td><td>藪</td><td>小林</td><td>20万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>271</td><td class="customer-name">鈴木 僚太様</td><td>尾崎(退職)</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>272</td><td class="customer-name">小澤 承可様</td><td>菊池</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>273</td><td class="customer-name">阿部 龍太様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>274</td><td class="customer-name">浅井 望様</td><td>尾崎（退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>275</td><td class="customer-name">吉田 昌平様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>276</td><td class="customer-name">藤田 雅史様</td><td>尾崎</td><td>小林</td><td>100万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td class="note">2026/1/16 100万円</td></tr>
+<tr><td>277</td><td class="customer-name">山本 清文様</td><td>専務</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>278</td><td class="customer-name">笠原 遊太様</td><td>坂本</td><td>菊池</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>279</td><td class="customer-name">田城 弘統様</td><td>菊池</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>280</td><td class="customer-name">佐久間 潤様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>281</td><td class="customer-name">三瓶 真冬様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>282</td><td class="customer-name">宮下 直人様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>283</td><td class="customer-name">山田 芳裕様</td><td>尾崎</td><td>小林</td><td>200万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>契約済み</td><td>未加入</td><td>未加入</td><td class="note">2025/9/25 200万円</td></tr>
+<tr><td>284</td><td class="customer-name">山田 凛平様</td><td>藪</td><td>小林</td><td>100万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>285</td><td class="customer-name">北原 拓弥様</td><td>三浦</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>286</td><td class="customer-name">中村 亮輔様</td><td>藪</td><td>小林</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>287</td><td class="customer-name">板敷 磨歩様</td><td>佐藤(れ)</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>288</td><td class="customer-name">市来 伶太様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>289</td><td class="customer-name">平松 雅弘様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>290</td><td class="customer-name">稲葉 優実様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>291</td><td class="customer-name">冨地 将也様</td><td>尾崎</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>292</td><td class="customer-name">清水 智様</td><td>犬塚</td><td>佐藤</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>293</td><td class="customer-name">和久田 颯太様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>294</td><td class="customer-name">田中 彰悟様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>295</td><td class="customer-name">高野橋 拓巳様</td><td>酒井</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>296</td><td class="customer-name">西村 翔様</td><td>三浦</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>297</td><td class="customer-name">朽﨑 昭様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>298</td><td class="customer-name">綱川 大吾様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>299</td><td class="customer-name">橋本 諒多様</td><td></td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>300</td><td class="customer-name">井上 凛様</td><td>尾崎(退職）</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>301</td><td class="customer-name">水落 悠介様</td><td>佐藤れ(退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>302</td><td class="customer-name">平原 龍二様</td><td>菊池</td><td></td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>303</td><td class="customer-name">笹尾 貴務様</td><td>上田</td><td>上田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>304</td><td class="customer-name">本田 亘様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>305</td><td class="customer-name">浅野 正行様</td><td>犬塚</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>306</td><td class="customer-name">大和田 敬太様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>307</td><td class="customer-name">池田 正志様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>308</td><td class="customer-name">黒澤 直仁様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>309</td><td class="customer-name">髙橋 駿平様</td><td>坂本</td><td>上田</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>310</td><td class="customer-name">鈴木 英信様</td><td>佐藤れ（退職）</td><td>鈴木(退職）・武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>311</td><td class="customer-name">田中 啓登様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>312</td><td class="customer-name">長谷川 一鷹様</td><td>酒井</td><td>上田</td><td>10万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td>未提案</td><td>未加入</td><td>未加入</td><td></td></tr>
+<tr><td>313</td><td class="customer-name">大西 翼様</td><td>柏尾（退職）</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>314</td><td class="customer-name">吉本 恭平様</td><td>尾崎</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>315</td><td class="customer-name">福本 勘太様</td><td>小林</td><td>武田CMO</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>316</td><td class="customer-name">髙橋 昌太様</td><td>菊池</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>317</td><td class="customer-name">佐藤 香介様</td><td>坂本</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>318</td><td class="customer-name">大澤 翔太様</td><td>菊池</td><td>武田・専務</td><td></td><td><span class="badge badge-blue">進行中</span></td><td>582万円</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>319</td><td class="customer-name">大崎 秀弥様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>320</td><td class="customer-name">疋田 裕也様</td><td>柏尾</td><td>武田</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>321</td><td class="customer-name">松下 将様</td><td>太田</td><td>小林</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>322</td><td class="customer-name">佐竹 俊吾様</td><td>坂本・三浦</td><td>武田・専務・CEO</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>323</td><td class="customer-name">米山 和江様</td><td>武田</td><td></td><td></td><td><span class="badge badge-red">否決</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>324</td><td class="customer-name">野口 真聖様</td><td>平野</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>325</td><td class="customer-name">井上 央山様</td><td>坂本</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>326</td><td class="customer-name">田中 慎一様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>327</td><td class="customer-name">黒岩 峻一様</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>328</td><td class="customer-name">塚本達也様</td><td>酒井</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>329</td><td class="customer-name">髙橋拓也様</td><td>酒井</td><td>武田</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>330</td><td class="customer-name">菊池嘉彦様</td><td>犬塚</td><td>上田・三浦</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>331</td><td class="customer-name">染谷龍吾様</td><td>菊池</td><td>武田・専務</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>332</td><td class="customer-name">中村博様</td><td>藪</td><td>小林</td><td>0万円</td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>333</td><td class="customer-name">杉浦友哉様</td><td>犬塚</td><td>上田</td><td></td><td><span class="badge badge-blue">進行中</span></td><td>762万円</td><td></td><td>契約済み</td><td></td><td>未加入</td><td></td></tr>
+<tr><td>334</td><td class="customer-name">佐川大介様</td><td>酒井</td><td>三浦</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>335</td><td class="customer-name">市毛皓大様</td><td>菊池</td><td>武田</td><td></td><td><span class="badge badge-green">決済</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>336</td><td class="customer-name">瀬ノ上昌平様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>337</td><td class="customer-name">小澤泰士様</td><td>犬塚</td><td>三浦</td><td></td><td><span class="badge badge-orange">打ち切り</span></td><td></td><td></td><td>未提案</td><td></td><td></td><td></td></tr>
+<tr><td>338</td><td class="customer-name">太田利希様</td><td></td><td></td><td></td><td><span class="badge badge-blue">進行中</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<script>
+function filterTable() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  const tanto = document.getElementById('tantoFilter').value;
+  const rows = document.querySelectorAll('#customerTable tbody tr');
+  let counts = { total: 0, shown: 0, kessai: 0, hiketsu: 0, uchikiri: 0, shinkochu: 0 };
+
+  rows.forEach(row => {
+    const name = row.cells[1]?.textContent.toLowerCase() || '';
+    const tantoCell = row.cells[2]?.textContent || '';
+    const statusCell = row.cells[5]?.textContent || '';
+    counts.total++;
+
+    const matchSearch = !search || name.includes(search);
+    const matchStatus = !status || statusCell.includes(status);
+    const matchTanto = !tanto || tantoCell.includes(tanto);
+
+    if (matchSearch && matchStatus && matchTanto) {
+      row.style.display = '';
+      counts.shown++;
+      if (statusCell.includes('決済')) counts.kessai++;
+      if (statusCell.includes('否決')) counts.hiketsu++;
+      if (statusCell.includes('打ち切り')) counts.uchikiri++;
+      if (statusCell.includes('進行中')) counts.shinkochu++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="num">${counts.shown}</div><div class="label">表示中 / ${counts.total}件</div></div>
+    <div class="stat-card"><div class="num" style="color:#27ae60">${counts.kessai}</div><div class="label">決済</div></div>
+    <div class="stat-card"><div class="num" style="color:#e74c3c">${counts.hiketsu}</div><div class="label">否決</div></div>
+    <div class="stat-card"><div class="num" style="color:#e67e22">${counts.uchikiri}</div><div class="label">打ち切り</div></div>
+    <div class="stat-card"><div class="num" style="color:#2980b9">${counts.shinkochu}</div><div class="label">進行中</div></div>
+  `;
+}
+filterTable();
+</script>
+</body>
+</html>
