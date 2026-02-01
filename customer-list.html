@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>買い増しリスト - 顧客管理</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif; background: #f5f5f5; color: #333; }
+  .header { background: #1a1a2e; color: #fff; padding: 20px 30px; position: sticky; top: 0; z-index: 100; }
+  .header h1 { font-size: 22px; margin-bottom: 10px; }
+  .header .stats { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; margin-bottom: 12px; }
+  .header .stats .stat { background: rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 6px; }
+  .header .stats .stat strong { color: #4fc3f7; }
+  .search-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+  .search-bar input, .search-bar select { padding: 8px 12px; border: none; border-radius: 6px; font-size: 14px; }
+  .search-bar input { flex: 1; min-width: 200px; }
+  .search-bar select { min-width: 120px; background: #fff; }
+  .container { padding: 20px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 13px; min-width: 1200px; }
+  thead { background: #16213e; color: #fff; }
+  th { padding: 12px 10px; text-align: left; white-space: nowrap; font-weight: 600; position: sticky; top: 90px; background: #16213e; z-index: 10; }
+  td { padding: 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+  tr:hover { background: #f0f7ff; }
+  tr.status-決済 td:first-child { border-left: 4px solid #4caf50; }
+  tr.status-否決 td:first-child { border-left: 4px solid #f44336; }
+  tr.status-打ち切り td:first-child { border-left: 4px solid #ff9800; }
+  tr.status-進行中 td:first-child { border-left: 4px solid #2196f3; }
+  tr.status-none td:first-child { border-left: 4px solid #ccc; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #fff; }
+  .badge-決済 { background: #4caf50; }
+  .badge-否決 { background: #f44336; }
+  .badge-打ち切り { background: #ff9800; }
+  .badge-進行中 { background: #2196f3; }
+  .badge-決済だが× { background: #ff9800; }
+  .retired { color: #999; font-size: 11px; }
+  .note { color: #666; font-size: 11px; }
+  .num { text-align: center; color: #999; font-size: 12px; }
+  @media (max-width: 768px) { .container { padding: 10px; } th, td { padding: 6px 4px; font-size: 11px; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>買い増しリスト 顧客管理表</h1>
+  <div class="stats">
+    <div class="stat">総数: <strong id="totalCount">0</strong></div>
+    <div class="stat">決済: <strong id="kessaiCount">0</strong></div>
+    <div class="stat">否決: <strong id="hiketsuCount">0</strong></div>
+    <div class="stat">打ち切り: <strong id="uchikiriCount">0</strong></div>
+    <div class="stat">進行中: <strong id="shinkouCount">0</strong></div>
+    <div class="stat">未定: <strong id="miteiCount">0</strong></div>
+  </div>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="顧客名・担当・備考で検索...">
+    <select id="statusFilter">
+      <option value="">全てのステータス</option>
+      <option value="決済">決済</option>
+      <option value="否決">否決</option>
+      <option value="打ち切り">打ち切り</option>
+      <option value="進行中">進行中</option>
+      <option value="未定">未定</option>
+    </select>
+    <select id="tantouFilter">
+      <option value="">全ての担当</option>
+    </select>
+  </div>
+</div>
+
+<div class="container">
+<table id="customerTable">
+<thead>
+<tr>
+  <th>#</th>
+  <th>顧客名</th>
+  <th>担当</th>
+  <th>同行</th>
+  <th>預金</th>
+  <th>不動産</th>
+  <th>R6年収</th>
+  <th>R7年収</th>
+  <th>私募債</th>
+  <th>楽天生命</th>
+  <th>楽天モバイル</th>
+  <th>備考</th>
+</tr>
+</thead>
+<tbody id="tableBody">
+</tbody>
+</table>
+</div>
+
+<script>
+const customers = [
+  {name:"鈴木 岳仁",tantou:"武田",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"堺 恭平",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小松 光志",tantou:"佐藤(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"渡邊 伸光",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐藤 駿",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"坂本 優貴",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"浄水器切り替え"},
+  {name:"工藤 健流",tantou:"武田",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"塩川 涼也",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"轟 明洋",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"斉藤 大介",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"及川 龍也",tantou:"佐藤れ(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"遠藤 大輔",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"暮松 利輝",tantou:"佐藤れ(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"西岡 直樹",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"渡辺 誠",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"三好 研司",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"狩野 樹",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"久野 元聖",tantou:"佐藤れ(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田中 琢巳",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"三塚 章",tantou:"佐藤れ(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"菅 康平",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"太田 裕",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"榊原 鐘太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"荒川 貴司",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"相馬 慶樹",tantou:"武田",doukou:"専務・CEO",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大澤 良輔",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"平山 秀文",tantou:"三浦",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中川 凌輔",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"布川 大記",tantou:"CEO",doukou:"CEO・専務",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"矢野 孝志",tantou:"三浦",doukou:"専務",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中原 章充",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"久野 正明",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"安川 翔太",tantou:"鈴木(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"阿部 瑛一",tantou:"武田",doukou:"専務",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"岩田 眞",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"橋本 芳範",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"島根 輝久",tantou:"武田",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"森戸 伸昌",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"新田 哲也",tantou:"鈴木(退職)",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"和田 祐介",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"原田 誠",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"水口 亮介",tantou:"武田",doukou:"専務",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"坂根 穰",tantou:"武田",doukou:"CEO",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小林 知晃",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"石倭 慎也",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"森田 覚",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"尾崎 秋平",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"菅本 琢也",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"岩崎 諭",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮城 慶徳",tantou:"佐藤れ(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田川",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"平井 啓介",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"後藤 英貴",tantou:"三浦",doukou:"長谷川CEO",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"藤田 祥平",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"首藤 大輔",tantou:"佐藤れ(退職)",doukou:"武田・専務",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"伏見 直樹",tantou:"三浦",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"清水 貴博",tantou:"佐藤れ(退職)",doukou:"専務",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大賀 泰人",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"原田 あづま",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"村田 光匡",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大地 汰一",tantou:"長谷川徹",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"金井 怜志",tantou:"三浦",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"浄水器"},
+  {name:"青木 直弥",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"三浦 史都",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"追加→私募債、浄水器、オンライン商材"},
+  {name:"秋吉 凜太朗",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"米川 和磨",tantou:"佐藤(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"羽石 宏太",tantou:"佐藤(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中川 貴博",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"決済後お父様介入"},
+  {name:"猪狩 和也",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"林 拓真",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"浄水器切り替え"},
+  {name:"小森 千昌",tantou:"青木",doukou:"武田・CEO",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"二階堂 裕樹",tantou:"三浦",doukou:"石井専務",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"荒居 佑輔",tantou:"上田",doukou:"武田",yokin:"0万円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"池田 和樹",tantou:"佐藤れ(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田代 貴規",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"北原 理",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"高瀬 一真",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済だが×",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大細田 伊吹",tantou:"上田",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"西村 大輔",tantou:"佐藤(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中村 淑久",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮田 脩平",tantou:"佐藤れ(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大谷 直樹",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"伊藤 正法",tantou:"三浦",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"石井 浩治",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"石井 宗",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大武 史弥",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中井",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"弓野 直樹",tantou:"上田",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"荒井 遼太",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"高橋 聖昌",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済だが×",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"藤野 和喜",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小瀧 拓海",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"片倉 伸",tantou:"三浦",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"関口 賢太",tantou:"三浦",doukou:"鈴木",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"酒井 耕平",tantou:"佐藤(退職)",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"内容証明入って打ち切り"},
+  {name:"伊田 航",tantou:"上田",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"浄水器販売"},
+  {name:"阿部 進",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"梶山 知孝",tantou:"坂本",doukou:"武田・専務",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"リライズとバッティング"},
+  {name:"川口 竜平",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"藤田 佑一",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"日ノ澤 祥悟",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小松 龍生",tantou:"上田",doukou:"武田",yokin:"93万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"池田 裕也",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"青木 直冬",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"吉村 翔平",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"川崎 翔",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"矢吹 時禎",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"追加→オンライン商材"},
+  {name:"高橋 英史",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"平野 克彦",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"池田 慧",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"加入済み",rakutenMobile:"未加入",note:""},
+  {name:"香坂 明",tantou:"上田",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐藤 富男",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"宮本 敬志",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐々木 拓洋",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"江口 雄登",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"野中 俊之介",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"河田 優弥",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"伊澤 康平",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"木村 直矢",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"関川 貴大",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"山中 貴大",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"中込 慧",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"武井 涼",tantou:"鈴木",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大原 和剛",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"毛利 真之",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"三木 直樹",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"梅津 聖也",tantou:"三浦",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"清水 寛朗",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田羅間 大貴",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"夏目 裕貴",tantou:"武田",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小林 誠",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"帯刀 洋太",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"552万円",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"橋本 大地",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"赤堀 智也",tantou:"菊池",doukou:"鈴木・武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"徳能 敏彰",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"450万円",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小川 賢二",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"戸部 雄太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"植松 尚紀",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"青木 宗寿",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"520万円",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大浦 宏斗",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"前川 浩之",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"橋本 貴史",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"十倉 直希",tantou:"鈴木(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"",rakutenMobile:"",note:"2024/12/24 500万預かり 更新"},
+  {name:"橋本 浩利",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"青木 優太",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"杉山 旭",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐々木 拓斗",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済だが×",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐藤 香介",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"藤木 生聖",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"進行中",r6:"568万円",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"柿本 武蔵",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"金丸 真也",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小川 克弥",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"滝川 昇平",tantou:"尾崎(退職)",doukou:"鈴木(退職)",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"丸 純貴",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"土橋 勇貴",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"山田 裕貴",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮川 留徳",tantou:"尾崎(退職)",doukou:"佐藤れ・武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"松田 慎也",tantou:"上田",doukou:"上田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"冨木 徹",tantou:"尾崎",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小原 一樹",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鈴木 瑛信",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鷲見 侑一郎",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"古屋 慎吾",tantou:"菊池",doukou:"鈴木(退職)",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"神谷 直樹",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"土田 真之介",tantou:"上田",doukou:"三浦",yokin:"200万円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"鈴木 將樹",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"川村 有輝",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"追加→浄水器、私募債、オンライン商材"},
+  {name:"堀越 涼太",tantou:"菊池",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"杉浦 雄太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"岸本 楓莉",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"布川 輝峰",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"毛馬 敏",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"追加→太陽光"},
+  {name:"遠藤 宏大",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"風間 健二",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"室谷 祥生",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"川名 翔也",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"片桐 翔太",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"杉山 拓也",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大塚 友裕",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"臼井 勇貴",tantou:"上田",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"古庄 永遠",tantou:"藪",doukou:"鈴木",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鷲尾 旺保",tantou:"鈴木",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"稲光 玄",tantou:"上田",doukou:"上田",yokin:"0万円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:"太陽光提案済み"},
+  {name:"杉浦 悠",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"舛元 宗一郎",tantou:"上田",doukou:"上田",yokin:"50万円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"松本 健太",tantou:"柏尾(退職)",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"萩野 輝樹",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"石田 翔悟",tantou:"尾崎",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"勝田 直興",tantou:"尾崎",doukou:"鈴木",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮内 大輔",tantou:"尾崎",doukou:"鈴木",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"安泉 ケヴィンマイケルジュニア",tantou:"鈴木(退職)",doukou:"",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"堀江 萌子",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"増子 颯太",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"永田 玄清",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"長島 翔太",tantou:"小林",doukou:"武田",yokin:"0万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"久世 竜",tantou:"藪",doukou:"小林",yokin:"0万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"山川 将範",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"勘川 凌汰",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小松 千鶴",tantou:"小林",doukou:"武田",yokin:"0万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"森本 奏音",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"森戸 健太",tantou:"菊池",doukou:"佐藤(退職)",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮田 健登",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鈴木 龍也",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"根本 隆弘",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小笠原 星",tantou:"小林",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"山際 大雅",tantou:"尾崎(退職)",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"断り",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"松本 冬尉",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"友利 政士",tantou:"上田",doukou:"佐藤(退職)",yokin:"0円",fudousan:"否決",r6:"",r7:"",shibosai:"未提案",rakutenLife:"加入済み",rakutenMobile:"未加入",note:""},
+  {name:"今井 宏太郎",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小舛 幸一郎",tantou:"上田",doukou:"佐藤(退職)",yokin:"0円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"松口 孝",tantou:"上田",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"山野内 優志",tantou:"小林",doukou:"武田",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"武井 諒",tantou:"鈴木",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"渡辺 敦哉",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"坂上 宗希",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"阿部 高也",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"安藤 奨杜",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮崎 真樹",tantou:"上田",doukou:"佐藤",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"高橋 信幸",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"蓑内 裕",tantou:"尾崎",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"川口 友希",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"八木原 巧真",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"橋本 芳恵",tantou:"尾崎(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"清水 大智",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"松土 尚行",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"高橋 勇気",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"今飯田 祥",tantou:"坂本",doukou:"三浦・武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"川島 岳己",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"生田目 真也",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"西口 佳佑",tantou:"柏尾",doukou:"武田",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中 雅史",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"長田 裕人",tantou:"尾崎(退職)",doukou:"小林",yokin:"0万円",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"木村 瞬",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"川崎 都史",tantou:"菊池",doukou:"",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:"オンライン商材切り替え"},
+  {name:"神山 翔太朗",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐藤 晃希",tantou:"柏尾",doukou:"武田",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐々木 貴紀",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"忍田 孝博",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"堤井 雄太",tantou:"菊池",doukou:"",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"炭竈 健太郎",tantou:"酒井",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"永井 航平",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"徳島 拓海",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"瀧田 柾",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"尾辻 心一",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"白石 健裕",tantou:"上田",doukou:"上田",yokin:"0円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"鴨井 碧希",tantou:"尾崎(退職)",doukou:"小林",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"青木 響也",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"淵上 洋幸",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宇野 竜介",tantou:"藪",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:"2026/1/29 200万〜"},
+  {name:"伊藤 甫",tantou:"小林",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"河瀬 佑哉",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"城 大吾",tantou:"藪",doukou:"小林",yokin:"50万円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"芝本 真吾",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中村 豪留",tantou:"藪",doukou:"小林",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"橋本 温稀",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"北 昌明",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"那須 洸太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"笠井 香織",tantou:"武田",doukou:"",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"松岡 龍星",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"髙橋 希",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"稗田 博文",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"渡部 雄大",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"荒木 実音",tantou:"上田",doukou:"上田",yokin:"0円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"渡辺 悠太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"太田 利希",tantou:"柏尾",doukou:"三浦",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"赤澤 俊輔",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"西村 塁",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"猿渡 敬太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"坂部 峻也",tantou:"佐藤輝(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鈴木 瑛亮",tantou:"藪",doukou:"小林",yokin:"20万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鈴木 僚太",tantou:"尾崎(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小澤 承可",tantou:"菊池",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"阿部 龍太",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"浅井 望",tantou:"尾崎(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"吉田 昌平",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"藤田 雅史",tantou:"尾崎",doukou:"小林",yokin:"100万円",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:"2026/1/16 100万円"},
+  {name:"山本 清文",tantou:"専務",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"笠原 遊太",tantou:"坂本",doukou:"菊池",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田城 弘統",tantou:"菊池",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐久間 潤",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"三瓶 真冬",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"宮下 直人",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"山田 芳裕",tantou:"尾崎",doukou:"小林",yokin:"200万円",fudousan:"決済",r6:"",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"未加入",note:"2025/9/25 200万円"},
+  {name:"山田 凛平",tantou:"藪",doukou:"小林",yokin:"100万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"北原 拓弥",tantou:"三浦",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中村 亮輔",tantou:"藪",doukou:"小林",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"板敷 磨歩",tantou:"佐藤(れ)",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"市来 伶太",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"平松 雅弘",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"稲葉 優実",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"冨地 将也",tantou:"尾崎",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"清水 智",tantou:"犬塚",doukou:"佐藤",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"和久田 颯太",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田中 彰悟",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"高野橋 拓巳",tantou:"酒井",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"西村 翔",tantou:"三浦",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"朽﨑 昭",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"綱川 大吾",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"橋本 諒多",tantou:"",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"井上 凛",tantou:"尾崎(退職)",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"水落 悠介",tantou:"佐藤れ(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"平原 龍二",tantou:"菊池",doukou:"",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"笹尾 貴務",tantou:"上田",doukou:"上田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"本田 亘",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"浅野 正行",tantou:"犬塚",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大和田 敬太",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"池田 正志",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"黒澤 直仁",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"髙橋 駿平",tantou:"坂本",doukou:"上田",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"鈴木 英信",tantou:"佐藤れ(退職)",doukou:"鈴木(退職)・武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田中 啓登",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"長谷川 一鷹",tantou:"酒井",doukou:"上田",yokin:"10万円",fudousan:"決済",r6:"",r7:"",shibosai:"未提案",rakutenLife:"未加入",rakutenMobile:"未加入",note:""},
+  {name:"大西 翼",tantou:"柏尾(退職)",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"吉本 恭平",tantou:"尾崎",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"福本 勘太",tantou:"小林",doukou:"武田CMO",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"髙橋 昌太",tantou:"菊池",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐藤 香介(2)",tantou:"坂本",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大澤 翔太",tantou:"菊池",doukou:"武田・専務",yokin:"",fudousan:"進行中",r6:"582万円",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"大崎 秀弥",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"疋田 裕也",tantou:"柏尾",doukou:"武田",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"松下 将",tantou:"太田",doukou:"小林",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"佐竹 俊吾",tantou:"坂本・三浦",doukou:"武田・専務・CEO",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"米山 和江",tantou:"武田",doukou:"",yokin:"",fudousan:"否決",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"野口 真聖",tantou:"平野",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"井上 央山",tantou:"坂本",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"田中 慎一",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"黒岩 峻一",tantou:"",doukou:"",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"塚本 達也",tantou:"酒井",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"髙橋 拓也",tantou:"酒井",doukou:"武田",yokin:"",fudousan:"",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"菊池 嘉彦",tantou:"犬塚",doukou:"上田・三浦",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"染谷 龍吾",tantou:"菊池",doukou:"武田・専務",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"中村 博",tantou:"藪",doukou:"小林",yokin:"0万円",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"杉浦 友哉",tantou:"犬塚",doukou:"上田",yokin:"",fudousan:"進行中",r6:"762万円",r7:"",shibosai:"契約済み",rakutenLife:"未加入",rakutenMobile:"",note:""},
+  {name:"佐川 大介",tantou:"酒井",doukou:"三浦",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"市毛 皓大",tantou:"菊池",doukou:"武田",yokin:"",fudousan:"決済",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"瀬ノ上 昌平",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"小澤 泰士",tantou:"犬塚",doukou:"三浦",yokin:"",fudousan:"打ち切り",r6:"",r7:"",shibosai:"未提案",rakutenLife:"",rakutenMobile:"",note:""},
+  {name:"太田 利希(2)",tantou:"",doukou:"",yokin:"",fudousan:"進行中",r6:"",r7:"",shibosai:"",rakutenLife:"",rakutenMobile:"",note:""},
+];
+
+function getStatusClass(fudousan) {
+  if (!fudousan) return "status-none";
+  if (fudousan.includes("決済") && !fudousan.includes("×")) return "status-決済";
+  if (fudousan.includes("否決")) return "status-否決";
+  if (fudousan.includes("打ち切り")) return "status-打ち切り";
+  if (fudousan.includes("進行中")) return "status-進行中";
+  if (fudousan.includes("決済だが")) return "status-打ち切り";
+  return "status-none";
+}
+
+function getBadge(fudousan) {
+  if (!fudousan) return "";
+  let cls = "badge-決済";
+  if (fudousan.includes("否決")) cls = "badge-否決";
+  else if (fudousan.includes("打ち切り")) cls = "badge-打ち切り";
+  else if (fudousan.includes("進行中")) cls = "badge-進行中";
+  else if (fudousan.includes("決済だが")) cls = "badge-決済だが×";
+  else if (fudousan.includes("決済")) cls = "badge-決済";
+  else return fudousan;
+  return `<span class="badge ${cls}">${fudousan}</span>`;
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+  let counts = {total:0, kessai:0, hiketsu:0, uchikiri:0, shinkou:0, mitei:0};
+  data.forEach((c, i) => {
+    counts.total++;
+    if (c.fudousan.includes("決済") && !c.fudousan.includes("×")) counts.kessai++;
+    else if (c.fudousan.includes("否決")) counts.hiketsu++;
+    else if (c.fudousan.includes("打ち切り")) counts.uchikiri++;
+    else if (c.fudousan.includes("進行中")) counts.shinkou++;
+    else counts.mitei++;
+
+    const tr = document.createElement("tr");
+    tr.className = getStatusClass(c.fudousan);
+    tr.innerHTML = `
+      <td class="num">${i+1}</td>
+      <td><strong>${c.name}様</strong></td>
+      <td>${c.tantou}${c.tantou.includes("退職") ? ' <span class="retired">(退)</span>' : ""}</td>
+      <td>${c.doukou}</td>
+      <td>${c.yokin}</td>
+      <td>${getBadge(c.fudousan)}</td>
+      <td>${c.r6}</td>
+      <td>${c.r7}</td>
+      <td>${c.shibosai}</td>
+      <td>${c.rakutenLife}</td>
+      <td>${c.rakutenMobile}</td>
+      <td class="note">${c.note}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("totalCount").textContent = counts.total;
+  document.getElementById("kessaiCount").textContent = counts.kessai;
+  document.getElementById("hiketsuCount").textContent = counts.hiketsu;
+  document.getElementById("uchikiriCount").textContent = counts.uchikiri;
+  document.getElementById("shinkouCount").textContent = counts.shinkou;
+  document.getElementById("miteiCount").textContent = counts.mitei;
+}
+
+// Populate tantou filter
+const tantouSet = new Set();
+customers.forEach(c => { if (c.tantou && !c.tantou.includes("退職")) tantouSet.add(c.tantou.split("・")[0].split("(")[0].trim()); });
+const tantouFilter = document.getElementById("tantouFilter");
+[...tantouSet].sort().forEach(t => {
+  const opt = document.createElement("option");
+  opt.value = t; opt.textContent = t;
+  tantouFilter.appendChild(opt);
+});
+
+function applyFilters() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const sf = document.getElementById("statusFilter").value;
+  const tf = document.getElementById("tantouFilter").value;
+  let filtered = customers.filter(c => {
+    const text = (c.name + c.tantou + c.doukou + c.note + c.fudousan + c.shibosai).toLowerCase();
+    if (q && !text.includes(q)) return false;
+    if (tf && !c.tantou.includes(tf)) return false;
+    if (sf === "決済" && (!c.fudousan.includes("決済") || c.fudousan.includes("×"))) return false;
+    if (sf === "否決" && !c.fudousan.includes("否決")) return false;
+    if (sf === "打ち切り" && !c.fudousan.includes("打ち切り")) return false;
+    if (sf === "進行中" && !c.fudousan.includes("進行中")) return false;
+    if (sf === "未定" && c.fudousan) return false;
+    return true;
+  });
+  renderTable(filtered);
+}
+
+document.getElementById("searchInput").addEventListener("input", applyFilters);
+document.getElementById("statusFilter").addEventListener("change", applyFilters);
+document.getElementById("tantouFilter").addEventListener("change", applyFilters);
+
+renderTable(customers);
+</script>
+</body>
+</html>
